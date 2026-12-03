@@ -1,0 +1,116 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1.25cm,top=1.1cm,bottom=1.1cm]{geometry}
+\usepackage{tabularx,booktabs,array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\pagestyle{empty}
+\renewcommand{\arraystretch}{1.05}\setlength{\tabcolsep}{3.5pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\sect}[1]{\vspace{4pt}{\large\bfseries #1}\par\vspace{1pt}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+{\Large\bfseries Projet VérifDoc : plan du projet (livrable 1)}\par
+\vspace{2pt}
+\textbf{Binôme :} Noé PLICHON (A), Thomas FERRER (B) \quad
+\textbf{Bibliothèque :} \code{toolz} 1.2.0, licence BSD-3-Clause\\
+\textbf{Dépôt public :} \url{https://github.com/NoeEnsta/verifdoc_np_tf} \quad
+\textbf{Commits à 12 h :} A : 1 (commit initial), B : 1 (ajout de ce plan)
+
+\sect{1. Ce que nous avons compris}
+\code{toolz} fournit des fonctions utilitaires pour la programmation fonctionnelle en Python pur : itérables (\code{itertoolz}), fonctions (\code{functoolz}) et dictionnaires (\code{dicttoolz}). La plupart des fonctions sont paresseuses et se combinent avec \code{pipe}, \code{compose} et \code{curry}. Le corpus fourni est petit : 81 symboles, environ 37\,000 caractères et 5\,600 mots, soit de l'ordre de 10\,000 tokens (à mesurer au lot 2).
+
+\textbf{Trois fonctions essayées ce matin :}
+\begin{itemize}
+\item Avec \code{toolz.partition(2, [1,2,3,4,5])}, on obtient \code{[(1,2),(3,4)]} : le dernier élément est perdu sans avertissement. \code{partition\_all} le garde (\code{(5,)}).
+\item \code{toolz.get\_in(['a','b'], \{'a':\{\}\})} renvoie \code{None} sans erreur ; il faut \code{no\_default=True} pour obtenir une \code{KeyError}.
+\item \code{compose(f, g)(x)} vaut \code{f(g(x))} alors que \code{pipe(x, f, g)} vaut \code{g(f(x))} : mêmes fonctions, ordre inverse.
+\end{itemize}
+
+\textbf{Deux questions «~inexistant~» envisagées :} «~Quel paramètre de \code{toolz.merge} permet une fusion récursive (\code{deep=True}) ?~» (\code{merge} n'accepte que \code{factory}). «~Comment découper un itérable en blocs avec \code{toolz.chunked} ?~» (\code{chunked} existe dans \code{more\_itertools}, pas dans \code{toolz} ; l'équivalent est \code{partition\_all}). Ces noms empruntés à d'autres bibliothèques sont, selon nous, le piège principal.
+
+\textbf{Usage concret :} chaîner le traitement de mesures de capteurs : \code{groupby} par capteur, \code{sliding\_window} pour une moyenne glissante, \code{pipe} pour enchaîner les étapes.
+
+\sect{2. Étapes du projet}
+Répartition par axe : A porte le modèle (compréhension, adaptation, génération), B porte la recherche, l'agent et la sécurité. Chacun relit le travail de l'autre dans chaque lot.
+
+{\footnotesize
+\begin{tabularx}{\textwidth}{@{}c L c l >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule
+Lot & Tâche & Resp. & Jour & Produit & Fini quand \\
+\midrule
+0 & Dépôt public, manifeste, README, LICENSE, .gitignore & A+B & jeu. 3 & \code{verifdoc.json} & \code{verifier\_depot.py} OK, 1 commit chacun \\
+1 & Nettoyer le corpus, tailles (symboles, mots, tokens) & B & ven. 4 & \code{data/SOURCES.md} & 81 symboles, licence notée \\
+1 & 40 questions (A : parametre, defaut, exception ; B : reformulation, inexistant, comparaison) & A, B & ven. 4 & \code{data/questions.jsonl} & quotas atteints, relues par l'autre \\
+1 & 15 tâches et tests \code{assert}, dont 5 difficiles (A : 8, B : 7) & A, B & sam. 5 & \code{data/taches.jsonl} & tests OK sur la référence, KO sur solution vide \\
+1 & 150 + 30 exemples LoRA, 30 relus à la main & A & sam. 5 & \code{data/lora/}, v0.1 & format \code{messages} valide \\
+2 & Tokenisation Qwen3 / SmolLM2, coût d'un prompt RAG & B & sam. 5 & \code{tokenisation.jsonl} & 3 types de textes, 3 découpages commentés \\
+2 & Perplexité SmolLM2-135M, 3 catégories, calcul à la main & A & dim. 6 & \code{ppl.jsonl} & $\geq$ 5\,000 tokens par catégorie \\
+2 & Vrai ou inventé sur 20 paires de noms & B & dim. 6 & \code{vrai\_faux.jsonl} & 20 paires mesurées \\
+3 & Décodage : 15 tâches, 5 essais, 4 températures & A & lun. 7 & \code{taches.jsonl} & courbes pass@1 et pass@5 \\
+3 & Quantification Q4\_K\_M / Q8\_0 & B & lun. 7 & \code{quantif.jsonl} & débit, mémoire, latence, pass@1 \\
+3 & LoRA Qwen3-0.6B, sortie JSON \code{\{reponse, symboles, code\}} & A & mar. 8 & \code{format.jsonl}, v0.2 & pertes tracées, JSON valide avant/après \\
+4 & 2 découpages $\times$ BM25, dense, RRF & B & mer. 9 & \code{recherche.jsonl} & rappel@1, @5, MRR par type \\
+4 & Génération sans RAG, RAG top-5, doc entière & A & jeu. 10 & \code{generation.jsonl}, v0.3 & citations, refus, 20 réponses jugées \\
+4 & Expérience de paramètre $k \in \{1, 3, 5, 10\}$ & B & jeu. 10 & \code{figures/k.png} & courbe tracée \\
+5 & 4 outils par introspection et boucle Ollama & B & ven. 11 & \code{src/verifdoc/agent.py} & trajectoires sauvegardées \\
+5 & 3 configurations $\times$ 15 tâches $\times$ 5 essais & A & ven. 11 & \code{taches.jsonl} & pass@1, pass$^5$, rejeu conforme \\
+6 & Modèle de menace, 10 attaques (A : 3 injections indirectes) & B, A & sam. 12 & \code{data/attaques.jsonl} & ASR avant défenses \\
+6 & Défenses dans le code, ASR après, coût & B & sam. 12 & \code{src/verifdoc/} \code{bac\_a\_sable.py} & tâches bloquées, latence ajoutée \\
+7 & 15 échecs classés, recommandation chiffrée & A+B & dim. 13 & \code{rapport/} & cause et correction par échec \\
+7 & Rapport, \code{reproduire.py --rapide} & A+B & lun. 14 & \code{rapport/rapport.pdf}, v1.0 & régénération < 5 min \\
+\bottomrule
+\end{tabularx}
+}
+\vspace{1pt}{\footnotesize Fichiers \code{.jsonl} des lots 2 à 6 dans \code{resultats/} (sauf \code{data/}), une configuration par valeur du champ \code{config}.}
+
+\sect{3. Trois hypothèses testables}
+\begin{itemize}
+\item \textbf{H1 (séances 1 et 2).} La probabilité seule ne détecte pas les hallucinations : dans au moins 30\,\% des 20 paires, le nom inventé (souvent emprunté à \code{more\_itertools} ou \code{itertools}) reçoit une log-probabilité supérieure ou égale à celle du vrai nom \code{toolz}.
+\item \textbf{H2 (séance 3).} Comme la documentation entière (environ 10\,000 tokens) tient dans le contexte, la donner en entier obtient une exactitude au plus 5 points sous le RAG hybride top-5, mais avec environ 10 fois plus de tokens et une latence au moins 3 fois plus grande. Sans RAG, plus de 25\,\% des symboles cités n'existent pas ; avec RAG, moins de 5\,\%.
+\item \textbf{H3 (séance 4).} L'agent qui exécute ses propres essais gagne au moins 15 points de pass@1 sur le RAG en un coup, mais son pass$^5$ reste inférieur de plus de 20 points à son pass@1.
+\end{itemize}
+
+\newpage
+\sect{4. Choix techniques prévus}
+{\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm} L l >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{5.6cm}@{}}
+\toprule
+Rôle & Modèle ou outil & Licence & Ouverture & Mémoire estimée \\
+\midrule
+Génération, agent & \code{qwen3:4b} (Ollama), comparé à \code{qwen3:1.7b} & Apache-2.0 & poids ouverts & 4,02 G param. ; Q4\_K\_M : $4{,}0\cdot10^9 \times 4{,}8/8 \approx 2{,}4$ Go (fichier Ollama : 2,5 Go) ; Q8\_0 : $\times 8{,}5/8 \approx 4{,}3$ Go \\
+Encodeur & \code{intfloat/multilingual-e5-small} & MIT & poids ouverts & 118 M param., $\approx 0{,}5$ Go en float32 \\
+LoRA & \code{Qwen/Qwen3-0.6B} (peft, trl) & Apache-2.0 & poids ouverts & $\approx 1{,}2$ Go en bf16 ; $r = 8$ sur $W^Q$ ($1024 \to 2048$) et $W^V$ ($1024 \to 1024$) : $28 \times 8 \times (3072 + 2048) = 1\,146\,880$ param. entraînables \\
+Perplexité, tokenisation & \code{SmolLM2-135M} et tokenizer Qwen3 & Apache-2.0 & open source (données et code publiés) & $\approx 0{,}3$ Go \\
+Recherche, bac à sable & BM25 maison, \code{subprocess}, \code{ast} & stdlib & sans objet & négligeable \\
+\bottomrule
+\end{tabularx}
+}
+
+\textbf{Machine :} PC portable, GPU NVIDIA RTX 4080 Laptop (12 Go de VRAM), 32 Go de RAM. Inférence et LoRA tournent en local sur ce GPU ; les 12 Go laissent de la marge pour \code{qwen3:8b} (Q4\_K\_M, environ 5 Go) si \code{qwen3:4b} appelle mal les outils.
+
+\sect{5. Risques et plan B}
+{\footnotesize
+\begin{tabularx}{\textwidth}{@{}L L L@{}}
+\toprule
+Risque & Signe qui l'annonce & Plan B \\
+\midrule
+L'agent appelle mal les outils & plus de 30\,\% d'appels invalides sur 5 tâches tests & schémas plus stricts, messages d'erreur renvoyés au modèle, essai avec un autre modèle à outils \\
+Les évaluations sont trop longues (15 $\times$ 5 $\times$ 3 configurations) & plus de 6 h estimées & lancement la nuit, \code{qwen3:1.7b} pour les balayages, sorties brutes conservées \\
+La LoRA ne produit pas de JSON fiable & moins de 80\,\% de JSON valide sur les 30 tests & plus d'exemples relus, rang plus petit, comparaison avec le mode JSON d'Ollama \\
+Questions trop proches du texte de la doc & rappel@1 de BM25 supérieur à 0,9 & reformulations écrites par l'autre membre, sans nom de fonction \\
+\bottomrule
+\end{tabularx}
+}
+
+\sect{6. Organisation du binôme}
+Chaque membre committe depuis son poste, avec l'adresse du manifeste. Une branche par lot, fusionnée après relecture par l'autre membre. Questions et tâches : l'auteur écrit, l'autre vérifie et renseigne \code{verifie\_par} ; les corrections sont comptées. Point de 15 minutes chaque soir, entrée datée dans le journal de décisions avant chaque expérience. Les évaluations longues tournent la nuit sur la machine GPU ; \code{verifier\_depot.py} est lancé avant chaque tag.
+
+\end{document}
