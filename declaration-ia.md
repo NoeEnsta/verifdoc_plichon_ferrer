@@ -4,7 +4,7 @@ Une déclaration complète n'est jamais pénalisée. Une déclaration absente ou
 
 | Outil (nom, version) | Pour quoi faire | Fichiers ou parties concernés | Ce que nous avons vérifié, corrigé ou rejeté |
 |---|---|---|---|
-| ex. assistant de code X | squelette de la boucle d'agent | src/agent.py, fonctions `boucle`, `appeler_outil` | réécrit la gestion des erreurs ; testé sur T01 à T05 |
+| Claude Code (Claude Opus 5.5), 03/12/2026 | commits git du livrable 1 ; mise en cohérence du manifeste, du README et de la licence avec le plan ; création de l'environnement Python | `plan/`, `verifdoc.json`, `README.md`, `LICENSE`, `contribution.md` (noms seulement), `journal-decisions.md` (entrée du 03/12) | adresse git, compte GitHub et numéro de groupe confirmés par Thomas avant le commit ; résultat contrôlé avec `verifier_depot.py` |
 
 ## Questions et tâches proposées par une IA
 Nombre de questions `origine: ia_relue` : .. / .. (25 % au maximum). Comment elles ont été relues :
