@@ -1,5 +1,5 @@
 {
-  "groupe": 10,
+  "groupe": 5,
   "binome": [
     {
       "nom": "Noé PLICHON",
@@ -9,11 +9,11 @@
       "compte": "NoeEnsta"
     },
     {
-      "nom": "À RENSEIGNER (membre B)",
+      "nom": "Thomas FERRER",
       "emails_git": [
-        "b.nom@exemple.fr"
+        "thomas.ferrer@ensta.fr"
       ],
-      "compte": "compte-github-B"
+      "compte": "t-ferrer"
     }
   ],
   "bibliotheque": "toolz",

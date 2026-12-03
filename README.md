@@ -1,6 +1,6 @@
 # VérifDoc : assistant de documentation pour `toolz`
 
-> Binôme : Noé PLICHON, à renseigner · Groupe n° 10 · Cours « Grands modèles de langage », 2026
+> Binôme : Noé PLICHON, à renseigner · Groupe n° 5 · Cours « Grands modèles de langage », 2026
 
 Une phrase sur ce que fait le système et le résultat principal (un chiffre).
 
