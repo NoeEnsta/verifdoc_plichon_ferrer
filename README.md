@@ -1,17 +1,17 @@
 # VérifDoc : assistant de documentation pour `toolz`
 
-> Binôme : Noé PLICHON, à renseigner · Groupe n° 5 · Cours « Grands modèles de langage », 2026
+> Binôme : Noé PLICHON, Thomas FERRER · Groupe n° 5 · Cours « Grands modèles de langage », 2026
 
 Une phrase sur ce que fait le système et le résultat principal (un chiffre).
 
 ## Matériel utilisé
-PC portable, Intel Core i5-1235U, 16 Go RAM, Windows 11, sans GPU. Tous les chiffres du rapport ont été obtenus sur cette machine.
+PC portable, GPU NVIDIA RTX 4080 Laptop (12 Go de VRAM), 32 Go de RAM, Windows 11. Tous les chiffres du rapport ont été obtenus sur cette machine.
 
 ## Installation
 ```bash
 python -m venv .venv && .venv\Scripts\activate      # Windows  (Linux/macOS : source .venv/bin/activate)
 pip install -r requirements.txt
-ollama pull qwen3:1.7b                               # modèles utilisés : voir verifdoc.json
+ollama pull qwen3:4b && ollama pull qwen3:1.7b       # modèles utilisés : voir verifdoc.json
 python outils/extraire_doc.py toolz data/corpus/toolz.jsonl
 ```
 
