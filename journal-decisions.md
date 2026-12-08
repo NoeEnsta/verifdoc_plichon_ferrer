@@ -53,3 +53,21 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
   4. Un prompt RAG à 5 passages (consignes + question + 5 passages) reste sous 1 000 tokens, soit moins de
      5 % de la fenêtre de contexte de `qwen3:4b`.
 - **Expérience** : `python scripts/lot2_tokenisation.py` (à venir), commit noté dans le résultat.
+- **Résultat** (`resultats/tokenisation.jsonl`, `resultats/tableaux/tokenisation.md`, mesuré au commit `18b1dc3`
+  sur les 20 questions Q21–Q40 ; à relancer quand Q01–Q20 seront poussées) :
+  - doc anglaise : 1,47 tokens/mot (Qwen3) contre 1,64 (SmolLM2), écart **+11,9 %** → point 1 **réfuté**
+    de peu (prédit < 10 %) ;
+  - questions françaises : 1,66 contre 2,23 tokens/mot, écart **+34,4 %** → point 2 **confirmé** ;
+  - code Python : 2,47 et 2,76 tokens/mot, le plus cher pour les deux tokenizers → point 3 **confirmé** ;
+  - prompt RAG à 5 passages de taille médiane : 739 tokens (1,8 % des 40 960 tokens de Qwen3-4B) → point 4
+    **confirmé** dans le cas typique, mais le pire cas (5 plus longs passages) monte à 2 788 tokens (6,8 %).
+- **Décision** :
+  - Qwen3 pour tout ce qui touche au français (génération, agent) : à texte égal, un tiers de tokens en moins
+    sur nos questions.
+  - Le découpage « par symbole » coupera les docstrings au-delà d'environ 300 tokens : les 5 plus longs
+    passages coûtent près de 4 fois un passage médian.
+  - `num_ctx` sera fixé explicitement dans `llm.py` : la configuration « doc entière » (12 516 tokens) fait
+    306 % de la fenêtre par défaut d'Ollama (4 096) et serait tronquée sans erreur.
+- **Ce qui nous a surpris** : les deux tokenizers coupent `toolz` en `tool` + `z` partout, et SmolLM2 coupe
+  le point de `toolz.partition` en un token à part (`.` · `partition`) alors que Qwen3 le colle au nom
+  (`.partition`). « Quelle » fait 2 tokens pour Qwen3 et 3 pour SmolLM2, « différence » 1 contre 3.
