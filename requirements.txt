@@ -1,1 +1,2 @@
 toolz==1.2.0
+transformers==5.27.0
