@@ -17,3 +17,8 @@ index/
 cache/
 # adaptateur LoRA : à publier ailleurs (Hugging Face) ou à regénérer, pas dans git
 sorties_lora/
+
+# adaptateurs LoRA, trajectoires brutes volumineuses et notes locales
+adaptateurs/
+notes-ia.local.md
+CLAUDE.local.md
