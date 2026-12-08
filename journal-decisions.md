@@ -68,6 +68,9 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
     passages coûtent près de 4 fois un passage médian.
   - `num_ctx` sera fixé explicitement dans `llm.py` : la configuration « doc entière » (12 516 tokens) fait
     306 % de la fenêtre par défaut d'Ollama (4 096) et serait tronquée sans erreur.
+- **Mise à jour (08/12, soir)** : mesure relancée sur les 40 questions après le push de Q01–Q20 par A :
+  questions françaises 1,71 (Qwen3) contre 2,27 (SmolLM2) tokens/mot, écart **+32,5 %** (au lieu de
+  +34,4 % sur 20 questions) ; prompt RAG médian 746 tokens. Conclusions inchangées.
 - **Ce qui nous a surpris** : les deux tokenizers coupent `toolz` en `tool` + `z` partout, et SmolLM2 coupe
   le point de `toolz.partition` en un token à part (`.` · `partition`) alors que Qwen3 le colle au nom
   (`.partition`). « Quelle » fait 2 tokens pour Qwen3 et 3 pour SmolLM2, « différence » 1 contre 3.

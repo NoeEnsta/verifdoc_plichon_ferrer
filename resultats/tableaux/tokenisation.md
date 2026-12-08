@@ -1,16 +1,16 @@
 # Tokenisation comparée
 
-Généré par `python scripts/lot2_tokenisation.py` (commit `18b1dc3`).
+Généré par `python scripts/lot2_tokenisation.py` (commit `9c9e34a`).
 
 ## Tokens par mot et par caractère
 
 | tokenizer | type de texte | mots | caractères | tokens | tokens/mot | tokens/caractère |
 |---|---|---|---|---|---|---|
 | qwen3 | doc_anglais | 2785 | 18488 | 4086 | 1.47 | 0.221 |
-| qwen3 | questions_fr | 388 | 2679 | 645 | 1.66 | 0.241 |
+| qwen3 | questions_fr | 773 | 5148 | 1322 | 1.71 | 0.257 |
 | qwen3 | code_python | 5484 | 52987 | 13550 | 2.47 | 0.256 |
 | smollm2 | doc_anglais | 2785 | 18488 | 4571 | 1.64 | 0.247 |
-| smollm2 | questions_fr | 388 | 2679 | 867 | 2.23 | 0.324 |
+| smollm2 | questions_fr | 773 | 5148 | 1752 | 2.27 | 0.340 |
 | smollm2 | code_python | 5484 | 52987 | 15129 | 2.76 | 0.286 |
 
 ## Écart SmolLM2 / Qwen3 (tokens)
@@ -18,7 +18,7 @@ Généré par `python scripts/lot2_tokenisation.py` (commit `18b1dc3`).
 | type de texte | Qwen3 | SmolLM2 | écart |
 |---|---|---|---|
 | doc_anglais | 4086 | 4571 | +11.9 % |
-| questions_fr | 645 | 867 | +34.4 % |
+| questions_fr | 1322 | 1752 | +32.5 % |
 | code_python | 13550 | 15129 | +11.7 % |
 
 ## Trois découpages commentés
@@ -44,6 +44,6 @@ Fenêtre de `Qwen/Qwen3-4B` (même modèle que `qwen3:4b`) : 40960 tokens (`max_
 
 | configuration | tokens (médiane sur les questions) | max | % fenêtre modèle | % fenêtre Ollama par défaut |
 |---|---|---|---|---|
-| 5 passages de taille médiane | 739 | 772 | 1.8 % | 18.0 % |
-| 5 plus longs passages (pire cas) | 2788 | 2821 | 6.8 % | 68.1 % |
-| doc entière (81 passages) | 12516 | 12549 | 30.6 % | 305.6 % |
+| 5 passages de taille médiane | 746 | 772 | 1.8 % | 18.2 % |
+| 5 plus longs passages (pire cas) | 2795 | 2821 | 6.8 % | 68.2 % |
+| doc entière (81 passages) | 12523 | 12549 | 30.6 % | 305.7 % |
