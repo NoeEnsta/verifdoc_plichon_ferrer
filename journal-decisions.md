@@ -24,3 +24,19 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
 - **Décision** : `verifdoc.json` et `README.md` reprennent les modèles et la machine du plan ; groupe 5,
   bibliothèque `toolz` 1.2.0 conservée. L'ancien plan `plan/livrable-1-plan.md` est supprimé (il contredisait le PDF).
 - **À faire** : garder la trace de l'attribution de `toolz` au groupe 5 (échange avec l'enseignant).
+
+## 2026-12-08 · Membre B · Replanification après trois jours sans avancée
+- **Contexte** : au 8/12, `verifier_depot.py` montre que le lot 1 n'est pas commencé (0 question, 0 tâche,
+  0 attaque, 0 exemple LoRA), que le tag `v0.1` (5/12) est manqué et que chaque membre n'a committé qu'un
+  seul jour. Il reste 7 jours (8 → 14/12) pour atteindre 10 commits sur 5 jours chacun.
+- **Décision** :
+  - Calendrier resserré : lot 1 terminé le 9/12 (au lieu du 5), lots 2 et 3 du 8 au 12, RAG et agent de
+    base le 10 (`v0.3`), agent complet et sécurité les 11 et 12, analyse et rapport les 13 et 14.
+  - Répartition revue par rapport au livrable 1 : le décodage, la génération et l'évaluation de l'agent
+    passent de A à B, parce qu'ils dépendent du client Ollama et du bac à sable de B et que leurs latences
+    doivent être mesurées sur la machine du README (RTX 4080, celle de B). A garde la perplexité et la
+    LoRA, prend le test vrai/inventé (même code de log-probabilités) et garde les 3 injections indirectes.
+  - Mode de travail : le code est écrit avec Claude Code par chacun sur son poste ; l'usage est déclaré
+    en entier dans `declaration-ia.md`. Les questions écrites par nous sont marquées `humain`, les
+    compléments générés `ia_relue` (10 au plus sur 40).
+- **Conséquence** : `v0.1` reste manqué (−0,5) ; `v0.2` est posé ce soir sur l'état atteint.
