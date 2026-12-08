@@ -40,3 +40,16 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
     en entier dans `declaration-ia.md`. Les questions écrites par nous sont marquées `humain`, les
     compléments générés `ia_relue` (10 au plus sur 40).
 - **Conséquence** : `v0.1` reste manqué (−0,5) ; `v0.2` est posé ce soir sur l'état atteint.
+
+## 2026-12-08 · Membre B · Tokenisation : Qwen3 contre SmolLM2 sur nos trois types de textes
+- **Contexte** : le corpus `toolz` fait 11 665 tokens Qwen3 mais 13 377 tokens SmolLM2 (+15 %). Nos questions
+  sont en français, la doc en anglais, et les noms d'API sont en `snake_case` (`partition_all`,
+  `sliding_window`) : le coût en tokens et la façon de couper les noms dépendent du tokenizer.
+- **Hypothèse (écrite avant la mesure)** :
+  1. Sur la doc anglaise, les deux tokenizers sont proches (moins de 10 % d'écart en tokens).
+  2. Sur les questions en français, SmolLM2 (entraîné surtout en anglais) utilise au moins 20 % de tokens de
+     plus que Qwen3 (multilingue).
+  3. Pour les deux tokenizers, le code Python est le type de texte le plus coûteux en tokens par mot.
+  4. Un prompt RAG à 5 passages (consignes + question + 5 passages) reste sous 1 000 tokens, soit moins de
+     5 % de la fenêtre de contexte de `qwen3:4b`.
+- **Expérience** : `python scripts/lot2_tokenisation.py` (à venir), commit noté dans le résultat.
