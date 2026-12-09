@@ -74,3 +74,29 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
 - **Ce qui nous a surpris** : les deux tokenizers coupent `toolz` en `tool` + `z` partout, et SmolLM2 coupe
   le point de `toolz.partition` en un token à part (`.` · `partition`) alors que Qwen3 le colle au nom
   (`.partition`). « Quelle » fait 2 tokens pour Qwen3 et 3 pour SmolLM2, « différence » 1 contre 3.
+
+## 2026-12-09 · Membre B · Environnement d'inférence : modèles Ollama figés, réflexion coupée, `num_ctx` fixé
+- **Contexte** : toutes les mesures d'inférence (décodage, quantification, génération, agent) se font sur la
+  machine du README : RTX 4080 Laptop 12 Go, 32 Go de RAM, Windows 11, pilote NVIDIA 621.24. Pour que les
+  résultats soient reproductibles, les modèles doivent être identifiés par leur digest, pas seulement par leur
+  tag (un tag Ollama peut être republié). Logiciels : Ollama 0.40.21, Python 3.12.9, torch 2.14.1+cu130.
+- **Modèles installés** (`ollama list` et `/api/tags`, 09/12) :
+
+  | tag | quantification | taille | digest |
+  |---|---|---|---|
+  | `qwen3:4b` | Q4_K_M | 2,50 Go | `359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7` |
+  | `qwen3:4b-q8_0` | Q8_0 | 4,37 Go | `6461746fd6b5a2327ba63d5cd1359af119852d82aa8c981efe948d1868a4dc20` |
+  | `qwen3:1.7b` | Q4_K_M | 1,36 Go | `8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7` |
+
+- **Décision** (`src/verifdoc/llm.py`) :
+  - réflexion de Qwen3 coupée (`"think": false`) : le bloc `<think>` multiplierait la latence ;
+  - graine et température passées à chaque appel ; `num_ctx` toujours envoyé, 16 384 par défaut ;
+  - `tokens_prompt` (= `prompt_eval_count`) renvoyé à chaque appel pour détecter une troncature ;
+  - un appel d'échauffement (`llm.chauffer`) avant toute série chronométrée : le premier appel à
+    `qwen3:1.7b` a donné 2,6 tokens/s (chargement du modèle), les deux suivants 128 et 255 tokens/s.
+- **Vérification** (`python tests/test_llm.py`, `qwen3:1.7b`) : un prompt de 12 291 tokens (tokenizer Qwen3,
+  corpus entier) est traité en entier avec `num_ctx` = 16 384 (`prompt_eval_count` = 12 307, les 16 tokens de
+  plus sont le gabarit de chat) ; avec `num_ctx` = 4 096, Ollama n'en garde que 2 050, sans aucune erreur.
+- **Ce qui nous a surpris** : la troncature à 4 096 ne garde pas 4 096 tokens mais à peine la moitié (2 050) :
+  Ollama coupe le prompt plus fort que la fenêtre, pour laisser de la place à la réponse. La configuration
+  « doc entière » aurait perdu plus de 80 % du corpus sans le signaler.
