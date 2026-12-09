@@ -23,7 +23,7 @@ from transformers import AutoConfig, AutoTokenizer
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOKENIZERS = {"qwen3": "Qwen/Qwen3-0.6B", "smollm2": "HuggingFaceTB/SmolLM2-135M"}
-MODELE_GENERATION = "Qwen/Qwen3-4B"  # même architecture que qwen3:4b (Ollama) : on lit sa fenêtre dans sa config
+MODELE_GENERATION = "Qwen/Qwen3-4B"  # même modèle que qwen3:4b-q4_K_M (Ollama) : on lit sa fenêtre dans sa config
 NUM_CTX_OLLAMA_DEFAUT = 4096          # fenêtre effective d'Ollama si num_ctx n'est pas réglé
 CONSIGNES = (
     "Tu es un assistant de documentation pour la bibliothèque Python toolz 1.2.0. Réponds en français, "
@@ -132,7 +132,7 @@ def main():
         md.append("")
 
     md.append("## Coût d'un prompt RAG à 5 passages (tokenizer Qwen3)\n")
-    md.append(f"Fenêtre de `{MODELE_GENERATION}` (même modèle que `qwen3:4b`) : {fenetre} tokens "
+    md.append(f"Fenêtre de `{MODELE_GENERATION}` (même modèle que `qwen3:4b-q4_K_M`) : {fenetre} tokens "
               f"(`max_position_embeddings`) ; fenêtre par défaut d'Ollama si `num_ctx` n'est pas réglé : "
               f"{NUM_CTX_OLLAMA_DEFAUT}.\n")
     md.append("| configuration | tokens (médiane sur les questions) | max | % fenêtre modèle | % fenêtre Ollama par défaut |")

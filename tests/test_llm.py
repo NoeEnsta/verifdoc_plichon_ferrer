@@ -59,7 +59,16 @@ def test_contexte_long_non_tronque():
     assert court["tokens_prompt"] < n, "attendu : troncature silencieuse avec num_ctx=4096"
 
 
+def test_reflexion_coupee_qwen3_4b():
+    # le Qwen3-4B d'origine respecte think=false ; qwen3:4b (Thinking-2507) raisonnait des milliers de tokens
+    msg = [{"role": "user", "content": "Écris une fonction Python carre(x) qui renvoie x au carré."}]
+    r = llm.generer(msg, modele="qwen3:4b-q4_K_M", temperature=0.0, seed=0)
+    print(f"qwen3:4b-q4_K_M : {r['tokens_sortie']} tokens, {r['latence_s']} s, reflexion={r['reflexion']}")
+    assert not r["reflexion"] and r["tokens_sortie"] < 1000, r
+
+
 if __name__ == "__main__":
     test_appel_simple()
+    test_reflexion_coupee_qwen3_4b()
     test_contexte_long_non_tronque()
     print("OK")

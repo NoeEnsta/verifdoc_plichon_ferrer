@@ -100,3 +100,24 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
 - **Ce qui nous a surpris** : la troncature à 4 096 ne garde pas 4 096 tokens mais à peine la moitié (2 050) :
   Ollama coupe le prompt plus fort que la fenêtre, pour laisser de la place à la réponse. La configuration
   « doc entière » aurait perdu plus de 80 % du corpus sans le signaler.
+
+## 2026-12-09 · Membre B · Correction : `qwen3:4b` est un modèle « thinking », remplacé par `qwen3:4b-q4_K_M`
+- **Contexte** : l'entrée précédente du 09/12 affirme que la réflexion de Qwen3 est coupée par `"think": false`.
+  C'est faux pour `qwen3:4b` : un essai à petite échelle du décodage (2 tâches × 2 essais × 2 températures,
+  résultats jetés) a donné des appels de 13 à 72 s et de 1 660 à 7 914 tokens générés, pour un code de quelques
+  lignes. Le tag `qwen3:4b` d'Ollama pointe aujourd'hui sur **Qwen3-4B-Thinking-2507** (même fichier que
+  `qwen3:4b-thinking-2507-q4_K_M` dans le registre), qui raisonne toujours : son gabarit ouvre `<think>` et le
+  raisonnement arrive dans la réponse. Le test de `llm.py` ne l'avait pas vu (fait sur `qwen3:1.7b`, réponse
+  d'un mot). Conséquence cachée : `qwen3:4b-q8_0` est, lui, le Qwen3-4B d'origine ; la comparaison Q4/Q8
+  aurait comparé deux modèles différents.
+- **Décision** : modèle de génération = **`qwen3:4b-q4_K_M`**, le Qwen3-4B d'origine (celui du livrable 1 et
+  de la tokenisation, fenêtre 40 960), même famille que `qwen3:4b-q8_0` et `qwen3:1.7b`.
+  Digest : `2bfd38a7daaf4b1037efe517ccb73d1a3bbd4822cf89f1a82be1569050a114e0` (2,62 Go). `verifdoc.json`,
+  README et scripts mis à jour ; `qwen3:4b-q8_0` ajouté au manifeste (quantification). `llm.py` renvoie
+  désormais `reflexion` (vrai si le modèle a raisonné malgré `think: false`), enregistré à chaque essai.
+- **Vérification** (`python tests/test_llm.py`) : `qwen3:4b-q4_K_M` répond en 93 tokens et 2,6 s, sans
+  réflexion. Même essai à petite échelle refait (2 tâches × 3 essais × 2 températures) : 0,3 à 2,1 s par appel,
+  37 à 262 tokens.
+- **Ce qui nous a surpris** : à température 0 avec trois graines, le code de T15 diffère d'un mot dans un
+  commentaire (« résultats » / « valeurs ») : le décodage glouton n'est pas parfaitement déterministe sur GPU.
+  Le risque « temps de calcul » du plan disparaît : le décodage complet (300 essais) prend quelques minutes.

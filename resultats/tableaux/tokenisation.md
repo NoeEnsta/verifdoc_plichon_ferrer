@@ -40,7 +40,7 @@ Généré par `python scripts/lot2_tokenisation.py` (commit `9c9e34a`).
 
 ## Coût d'un prompt RAG à 5 passages (tokenizer Qwen3)
 
-Fenêtre de `Qwen/Qwen3-4B` (même modèle que `qwen3:4b`) : 40960 tokens (`max_position_embeddings`) ; fenêtre par défaut d'Ollama si `num_ctx` n'est pas réglé : 4096.
+Fenêtre de `Qwen/Qwen3-4B` (même modèle que `qwen3:4b-q4_K_M`) : 40960 tokens (`max_position_embeddings`) ; fenêtre par défaut d'Ollama si `num_ctx` n'est pas réglé : 4096.
 
 | configuration | tokens (médiane sur les questions) | max | % fenêtre modèle | % fenêtre Ollama par défaut |
 |---|---|---|---|---|

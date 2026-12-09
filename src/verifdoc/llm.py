@@ -6,7 +6,9 @@ Contrat (plan, section 3) :
 
 Choix :
   - la réflexion de Qwen3 est coupée (`"think": false` dans la requête) : sinon le modèle produit un long bloc
-    <think> avant la réponse, ce qui multiplie la latence et pollue le code extrait ;
+    <think> avant la réponse, ce qui multiplie la latence et pollue le code extrait. Cela ne marche que pour le
+    Qwen3 d'origine (`qwen3:4b-q4_K_M`, `qwen3:4b-q8_0`, `qwen3:1.7b`) : le tag `qwen3:4b` désigne aujourd'hui
+    Qwen3-4B-Thinking-2507, qui raisonne toujours ; le champ `reflexion` le détecte ;
   - `num_ctx` est TOUJOURS envoyé (16 384 par défaut) : sans lui Ollama utilise 4 096 tokens et tronque le
     début d'un prompt trop long sans lever d'erreur (cas « doc entière » ≈ 12 500 tokens) ;
   - `tokens_prompt` (= prompt_eval_count d'Ollama) permet de vérifier après coup qu'un prompt n'a pas été coupé ;
@@ -42,7 +44,7 @@ def _post(chemin, charge, delai=DELAI_HTTP_S):
         raise RuntimeError(f"Ollama injoignable sur {HOTE} ({e.reason}) : lancer `ollama serve`") from e
 
 
-def generer(messages, modele="qwen3:4b", temperature=0.0, seed=0, tools=None, num_ctx=None,
+def generer(messages, modele="qwen3:4b-q4_K_M", temperature=0.0, seed=0, tools=None, num_ctx=None,
             max_tokens=None, keep_alive="10m"):
     """Un appel /api/chat non streamé. `messages` : liste de {role, content} (format Ollama/OpenAI).
 
@@ -54,6 +56,8 @@ def generer(messages, modele="qwen3:4b", temperature=0.0, seed=0, tools=None, nu
       tokens_par_s   débit de décodage (eval_count / eval_duration)
       tokens_prompt  tokens du prompt réellement traités (prompt_eval_count) : vérifie l'absence de troncature
       chargement_s   temps de chargement du modèle (load_duration), > 0 au premier appel
+      reflexion      True si le modèle a raisonné malgré "think": false (raisonnement retiré de texte,
+                     mais compté dans tokens_sortie et latence_s) : le signaler, la mesure n'est pas propre
       modele, num_ctx, temperature, seed : paramètres effectivement envoyés
     """
     num_ctx = num_ctx or NUM_CTX_DEFAUT
@@ -69,7 +73,13 @@ def generer(messages, modele="qwen3:4b", temperature=0.0, seed=0, tools=None, nu
     latence = time.perf_counter() - t0
 
     message = d.get("message", {})
-    texte = _THINK.sub("", message.get("content", "") or "").strip()
+    brut = message.get("content", "") or ""
+    texte = _THINK.sub("", brut)
+    if "</think>" in texte:  # gabarit qui ouvre <think> lui-même : seule la balise fermante arrive
+        texte = texte.split("</think>")[-1]
+    texte = texte.strip()
+    # Vrai si le modèle a raisonné malgré "think": false (cas de qwen3:4b = Qwen3-4B-Thinking-2507)
+    reflexion = bool(message.get("thinking")) or "</think>" in brut
     appels = []
     for tc in message.get("tool_calls") or []:
         f = tc.get("function", {})
@@ -91,6 +101,7 @@ def generer(messages, modele="qwen3:4b", temperature=0.0, seed=0, tools=None, nu
         "tokens_par_s": round(n_sortie / duree_eval, 2) if duree_eval > 0 else None,
         "tokens_prompt": d.get("prompt_eval_count", 0),
         "chargement_s": round(d.get("load_duration", 0) / 1e9, 3),
+        "reflexion": reflexion,
         "modele": modele,
         "num_ctx": num_ctx,
         "temperature": temperature,

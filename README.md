@@ -11,7 +11,7 @@ PC portable, GPU NVIDIA RTX 4080 Laptop (12 Go de VRAM), 32 Go de RAM, Windows 1
 ```bash
 python -m venv .venv && .venv\Scripts\activate      # Windows  (Linux/macOS : source .venv/bin/activate)
 pip install -r requirements.txt
-ollama pull qwen3:4b && ollama pull qwen3:1.7b       # modèles utilisés : voir verifdoc.json
+ollama pull qwen3:4b-q4_K_M && ollama pull qwen3:4b-q8_0 && ollama pull qwen3:1.7b       # modèles utilisés : voir verifdoc.json
 python outils/extraire_doc.py toolz data/corpus/toolz.jsonl
 ```
 
