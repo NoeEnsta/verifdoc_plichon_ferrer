@@ -9,6 +9,31 @@ T01–T08 : Noé (membre A) ; T09–T15 : Thomas (membre B).
 import toolz
 
 
+# ---------------------------------------------------------------- T01–T08 (membre A)
+
+def extraire_champ(records, cle, defaut=toolz.itertoolz.no_default):
+    """T01 : valeur de cle dans chaque dictionnaire ; KeyError si absente et defaut non fourni."""
+    return list(toolz.pluck(cle, records, defaut))
+
+
+def extremites(seq):
+    """T02 : (premier, dernier) élément évalué comme vrai, (None, None) s'il n'y en a aucun."""
+    vrais = list(filter(None, seq))
+    if not vrais:
+        return (None, None)
+    return (toolz.first(vrais), toolz.last(vrais))
+
+
+def tronquer_et_sauter(seq, n_sauter, n_garder):
+    """T03 : sauter n_sauter éléments puis en garder au plus n_garder (marche sur un itérateur)."""
+    return list(toolz.take(n_garder, toolz.drop(n_sauter, seq)))
+
+
+def filtrer_cles_et_projeter(d, cles_autorisees):
+    """T04 : garder les clés autorisées et mettre leurs valeurs au carré."""
+    return toolz.valmap(lambda v: v * v, toolz.keyfilter(lambda k: k in cles_autorisees, d))
+
+
 # ---------------------------------------------------------------- T09–T15 (membre B)
 
 def occurrences_frequentes(seq, min_occ=2):
