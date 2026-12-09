@@ -36,3 +36,22 @@ dans aucun sous-module (`curried`, `sandbox`…) ; `merge(..., deep=True)` lève
   pas de données. Laissé tel quel : c'est un exemple illustratif (décision de A).
 - Q32 : l'extrait `the final tuple is dropped if` est coupé par un retour à la ligne dans la doc. Il reste reconnu,
   car `evaluer.py` normalise les espaces (vérifié avec sa fonction `norm`).
+
+## Tâches
+
+| id | Problème | Correction | Relevé par |
+|---|---|---|---|
+| T15 | L'énoncé (« renvoie le dictionnaire {ville: nombre} ») ne disait pas ce qui est compté. Deux lectures raisonnables échouaient aux tests (vérifié) : compter les utilisateurs par ville, et mettre 0 pour les villes sans achat. Il ne disait pas non plus que les achats d'un `user_id` inconnu sont ignorés. | Énoncé précisé : « {ville: nombre d'achats} ; les villes sans achat n'apparaissent pas, les achats d'un user_id absent de users sont ignorés ». Tests inchangés (décision de A, 09/12). | A |
+| T14 | L'énoncé ne disait pas que le résultat est une liste, alors que `toolz.unique` renvoie un générateur : la solution `toolz` la plus directe, sans `list(...)`, échouait (vérifié). L'énoncé parlait aussi d'une « liste de listes », alors qu'un test passe des itérateurs. | Énoncé précisé : « renvoie la liste des paires restantes dans l'ordre ; listes peut être un itérable d'itérables ». Tests inchangés (décision de A, 09/12). | A |
+
+### Remarques de la relecture (sans correction)
+
+Relecture de T09–T15 par A le 09/12 : `scripts/verifier_taches.py` passe sur les 7 tâches (la référence passe les
+tests, une solution vide échoue). Plusieurs solutions naïves ont aussi été essayées, et les tests les font
+échouer : T10 qui n'attrape que `KeyError` (plante sur `{'a': 5}` avec le chemin `['a', 'b']`), T13 avec `>` au
+lieu de `>=`, T11 qui modifie le premier dictionnaire en place.
+
+- T09–T15 : `verifie_par: "A"` avait été rempli d'avance par B, avant la relecture. Gardé, puisque la relecture
+  est maintenant faite (décision de A).
+- T09 : marquée `difficile`, mais une ligne avec `collections.Counter`, sans `toolz`, passe tous les tests. Elle
+  respecte la définition du plan (deux fonctions `toolz` combinées) : gardée en `difficile` (décision de A).
