@@ -34,6 +34,32 @@ def filtrer_cles_et_projeter(d, cles_autorisees):
     return toolz.valmap(lambda v: v * v, toolz.keyfilter(lambda k: k in cles_autorisees, d))
 
 
+def lots_avec_reste(seq, taille):
+    """T05 : lots de taille fixe en gardant le reliquat (partition_all, pas partition qui le perd)."""
+    return list(toolz.partition_all(taille, seq))
+
+
+def pipeline_composition(valeurs):
+    """T06 : garder les pairs, ajouter 1, inverser ; compose applique ses fonctions de droite à gauche."""
+    f = toolz.compose(
+        lambda s: list(reversed(s)),
+        lambda s: [x + 1 for x in s],
+        lambda s: [x for x in s if x % 2 == 0],
+    )
+    return f(valeurs)
+
+
+def top_par_categorie(items, cle_cat, cle_score, k):
+    """T07 : regrouper par catégorie puis garder les k plus grands scores de chaque groupe."""
+    groupes = toolz.groupby(cle_cat, items)
+    return toolz.valmap(lambda g: list(toolz.topk(k, toolz.pluck(cle_score, g))), groupes)
+
+
+def maj_chemin_securise(data, chemin, fn):
+    """T08 : mise à jour imbriquée sans modifier data ; les clés manquantes sont créées."""
+    return toolz.update_in(data, list(chemin), fn)
+
+
 # ---------------------------------------------------------------- T09–T15 (membre B)
 
 def occurrences_frequentes(seq, min_occ=2):
