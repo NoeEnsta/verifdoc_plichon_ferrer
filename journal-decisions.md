@@ -121,3 +121,21 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
 - **Ce qui nous a surpris** : à température 0 avec trois graines, le code de T15 diffère d'un mot dans un
   commentaire (« résultats » / « valeurs ») : le décodage glouton n'est pas parfaitement déterministe sur GPU.
   Le risque « temps de calcul » du plan disparaît : le décodage complet (300 essais) prend quelques minutes.
+
+## 2026-12-09 · Membre B · Décodage : pass@1 et pass@5 selon la température (sans RAG)
+- **Contexte** : `qwen3:4b-q4_K_M` sans RAG, le modèle ne voit que l'énoncé de la tâche. Dans un essai à petite
+  échelle (résultats jetés), il a appelé `toolz.get(chemin, donnees, defaut)` au lieu de `toolz.get_in` pour T10,
+  et produit pour T15 un code sans rapport avec `toolz.join`. La température peut-elle compenser ces erreurs
+  en diversifiant les essais ?
+- **Hypothèse (écrite avant la mesure)** :
+  1. pass@1 baisse quand la température monte : t = 0 ≈ t = 0,4 > t = 0,8 > t = 1,2, avec au moins
+     15 points de perte entre t = 0 et t = 1,2.
+  2. pass@5 est maximal vers t = 0,8 (la diversité aide à réussir au moins une fois sur 5) : il dépasse
+     pass@1 à t = 0 d'au moins 10 points, puis redescend à t = 1,2.
+  3. À t = 0, pass@5 = pass@1 (décodage quasi déterministe).
+  4. pass@1 sans RAG à t = 0 entre 20 et 40 % ; les échecs viennent surtout de fonctions `toolz` mal appelées
+     ou inventées plutôt que d'erreurs de logique.
+- **Expérience** : `python scripts/lot3_decodage.py` (15 tâches × 5 essais × températures {0 ; 0,4 ; 0,8 ; 1,2},
+  graine = numéro d'essai), puis `python evaluer.py taches data/taches.jsonl resultats/taches.jsonl --rejouer --k 5`.
+  Lancée quand les 15 tâches (T01–T15) seront dans `data/taches.jsonl`.
+- **Résultat** : à venir.
