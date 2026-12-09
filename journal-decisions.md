@@ -137,5 +137,35 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
      ou inventées plutôt que d'erreurs de logique.
 - **Expérience** : `python scripts/lot3_decodage.py` (15 tâches × 5 essais × températures {0 ; 0,4 ; 0,8 ; 1,2},
   graine = numéro d'essai), puis `python evaluer.py taches data/taches.jsonl resultats/taches.jsonl --rejouer --k 5`.
-  Lancée quand les 15 tâches (T01–T15) seront dans `data/taches.jsonl`.
-- **Résultat** : à venir.
+  Lancée le 09/12 au soir sur les 15 tâches (T01–T15), commit `79a2f87` ; 300 essais, ≈ 0,5 s par appel, aucune
+  réflexion détectée (`reflexion` faux partout).
+- **Résultat** (`resultats/taches.jsonl`, `resultats/tableaux/decodage.md`, figure `resultats/figures/decodage.png`
+  par `python scripts/lot3_figure_decodage.py` ; rejeu `--rejouer` : 0 désaccord) :
+
+  | température | pass@1 | pass@5 | pass^5 |
+  |---|---|---|---|
+  | 0,0 | 0,133 | 0,133 | 0,133 |
+  | 0,4 | 0,120 | 0,200 | 0,067 |
+  | 0,8 | 0,160 | 0,400 | 0,000 |
+  | 1,2 | 0,107 | 0,267 | 0,000 |
+
+  1. pass@1 ne baisse pas nettement : 13,3 % → 12,0 % → 16,0 % → 10,7 %, soit −2,7 points entre 0 et 1,2
+     (prédit : au moins −15) → **réfuté**. Avec 15 tâches, une tâche vaut 6,7 points : ces écarts sont dans
+     le bruit.
+  2. pass@5 culmine à t = 0,8 (40,0 %, soit +26,7 points sur pass@1 à t = 0) et redescend à 26,7 % à t = 1,2
+     → **confirmé**.
+  3. À t = 0, pass@5 = pass@1 = pass^5 = 13,3 % → **confirmé** ; mais seules 10 tâches sur 15 ont 5 codes
+     strictement identiques sur les 5 graines (différences de commentaires ou de noms de variables).
+  4. pass@1 à t = 0 = 13,3 %, sous la fourchette prédite (20–40 %) → **réfuté**. Causes des 261 échecs
+     (rejeu de chaque code, dernière ligne de l'erreur) : 35 % résultat faux (`AssertionError`), 44 %
+     `TypeError` (dont 53 sur 114 levées dans `toolz`, ex. `countby()` sans `seq`, `concat()` avec
+     2 arguments), 14 % fonction `toolz` inexistante (`slip`, `copy`, `flatten`, `flatmap`, `filterfalse`…),
+     4 % `ValueError`, 2 % `NameError` (fonction renommée `totals_par_categorie`). Les erreurs d'usage de
+     `toolz` (inexistante ou levée dans `toolz`) font 34 % des échecs : **pas la majorité**, réfuté aussi.
+- **Décision** : pour la suite (génération, agent), t = 0 pour les mesures à un essai (meilleure
+  reproductibilité, pass@1 pas plus bas qu'ailleurs) ; t = 0,8 si l'on veut plusieurs tentatives (agent qui
+  réessaie). Le RAG doit d'abord corriger l'usage de `toolz` (signatures, noms) : sans la doc, 10 tâches sur 15
+  ne sont jamais réussies, quelle que soit la température.
+- **Ce qui nous a surpris** : deux tâches seulement sont réussies de façon stable (T07 `groupby` + `topk` : 5/5
+  à t = 0 ; T12 `reduceby` : 5/5 à t = 0, 0/5 à t = 1,2) ; `toolz.flatten` et `filterfalse`, deux des noms
+  « inexistants » de nos questions, sont bien inventés spontanément par le modèle.
