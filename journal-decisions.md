@@ -236,3 +236,22 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
 - **Expérience** : SmolLM2-135M, contexte de code identique pour les deux noms
   (`import toolz` / ligne de données / `result = toolz.`), tokens notés `<nom>(`, log naturel. Commande :
   `python scripts/lot2_vrai_faux.py` puis `python evaluer.py ppl resultats/ppl.jsonl resultats/vrai_faux.jsonl`.
+  La mesure a été faite au commit `bdb4469`.
+- **Résultat** (`resultats/vrai_faux.jsonl`, `resultats/tableaux/vrai_faux_par_token.md`, `evaluer.py ppl`) :
+  - en somme de log-probabilités, le nom inventé est au moins aussi probable que le vrai dans **12 paires sur 27
+    (44,4 %)**, contre 30 % prédits → **H1 confirmée**. `evaluer.py` donne un taux « vrai > inventé » de 0,556 ;
+    il n'y a aucune égalité ;
+  - en moyenne par token, on obtient aussi 12 sur 27 (44,4 %), mais pas les mêmes paires. Par exemple,
+    `chunked` gagne en somme (3 tokens contre 4) et perd en moyenne, tandis que `group_by` perd en somme et gagne
+    en moyenne. La conclusion tient donc avec les deux mesures ;
+  - selon l'origine du nom inventé (somme) : les noms empruntés à d'autres bibliothèques gagnent dans 3 paires
+    sur 12 (25 % : `chunked`, `flatten`, `windowed`) ; les variantes plausibles gagnent dans 9 sur 15 (60 % :
+    `map_values`, `filter_keys`, `count_by`, `flatmap`, `reduce_by_key`, `set_in`, `update_nested`,
+    `get_nested`, `pick`).
+- **Décision** : la probabilité d'un nom ne suffit pas à repérer une API inventée. La vérification des symboles
+  se fera par import (comme `evaluer.py`) et par la doc retrouvée (RAG), pas par un seuil de probabilité.
+- **Ce qui nous a surpris** : le livrable 1 attendait surtout des noms empruntés à `more_itertools`. Ce sont en
+  fait les noms « à la Python » qui battent le plus souvent les vrais noms. toolz contracte ses noms
+  (`valmap`, `keyfilter`, `countby`, `mapcat`, `reduceby`), et le modèle préfère à chaque fois la forme en
+  snake_case qui n'existe pas (`map_values`, `filter_keys`, `count_by`, `flatmap`, `reduce_by_key`). Le risque
+  vient donc moins des autres bibliothèques que des conventions de nommage générales de Python.
