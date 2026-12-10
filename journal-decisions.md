@@ -218,3 +218,21 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
     doc. Le premier calcul à la main, fait sur la phrase seule, n'était pas comparable aux 5,80 de la catégorie : il
     a été remplacé (commit `5c7a0fa`). Même avec contexte, le début d'une docstring reste bien moins prévisible
     que la moyenne de la catégorie.
+
+## 2026-12-11 · Membre A · Vrai nom d'API ou nom inventé : la probabilité détecte-t-elle l'invention ? (H1)
+- **Contexte** : sans la doc, le modèle de Thomas invente des noms d'API plausibles (`toolz.flatten`,
+  `toolz.flatmap` dans `resultats/taches.jsonl`), souvent empruntés à d'autres bibliothèques. Si la probabilité
+  d'un nom suffisait à repérer l'invention, on pourrait filtrer les noms peu probables sans consulter la doc.
+- **Hypothèse H1 (livrable 1, écrite avant la mesure, validée par A)** : la probabilité seule ne détecte pas les
+  hallucinations. Dans au moins 30 % des paires, le nom inventé reçoit une log-probabilité (somme) supérieure
+  ou égale à celle du vrai nom `toolz`. Aucune hypothèse chiffrée sur la moyenne par token : elle sert seulement
+  à vérifier si la conclusion tient quand on corrige l'effet de longueur.
+- **Paires** (`scripts/lot2_vrai_faux.py`) : 27 paires, dont 12 noms inventés empruntés à `more_itertools`
+  (`chunked`, `flatten`, `windowed`, `spy`…), `itertools` (`chain`), `heapq` (`nlargest`) ou `pandas`
+  (`value_counts`). Les autres sont des variantes plausibles (`deep_merge`, `get_nested`, `group_by`…). Avant la
+  mesure, le script vérifie que chaque vrai nom existe dans toolz et qu'aucun nom inventé n'existe dans toolz
+  ni dans ses sous-modules. La paire `remove` / `filterfalse` a été retirée : `filterfalse` existe dans
+  `toolz.itertoolz`.
+- **Expérience** : SmolLM2-135M, contexte de code identique pour les deux noms
+  (`import toolz` / ligne de données / `result = toolz.`), tokens notés `<nom>(`, log naturel. Commande :
+  `python scripts/lot2_vrai_faux.py` puis `python evaluer.py ppl resultats/ppl.jsonl resultats/vrai_faux.jsonl`.
