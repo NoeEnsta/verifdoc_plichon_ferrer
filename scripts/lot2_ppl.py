@@ -30,7 +30,8 @@ TAILLE_FENETRE = 512
 NB_FENETRES = 12
 GRAINE = 0
 PHRASE_MAIN = "Partition sequence into tuples of length n"   # 1re ligne de la doc de toolz.partition
-TOKENS_MAIN = (2, 5)                                         # 3 tokens consécutifs (indices dans la phrase)
+TOKENS_MAIN = (2, 5)          # 3 tokens consécutifs de la phrase : ` sequence`, ` into`, ` tuples`
+CONTEXTE_MAIN = 255           # tokens du texte mesuré qui précèdent la phrase (comme dans une fenêtre)
 
 
 def commit_courant():
@@ -57,35 +58,56 @@ def mesurer(tok, modele, commit):
     return lignes
 
 
+def lignes_calcul(tok, ids, lps, a, b, n_ctx):
+    """Tableau + calcul pour les tokens ids[n_ctx + a .. n_ctx + b - 1] ; lps[i] = log p(ids[i + 1] | ids[:i + 1])."""
+    lignes = ["| token prédit | fin du contexte | p(token \\| contexte) | ln p |", "|---|---|---|---|"]
+    choisis = []
+    for j in range(n_ctx + a, n_ctx + b):
+        lp = lps[j - 1]
+        choisis.append(math.exp(lp))
+        ctx = tok.decode(ids[max(1, j - 6):j]).replace("\n", "⏎")
+        lignes.append(f"| `{tok.decode([ids[j]])}` | « …{ctx} » | {math.exp(lp):.4f} | {lp:.4f} |")
+    lns = [math.log(p) for p in choisis]
+    s = sum(lns)
+    produit = math.prod(choisis)
+    lignes += ["",
+               f"- somme des ln p = {' + '.join(f'({x:.4f})' for x in lns)} = {s:.4f}",
+               f"- NLL moyenne = −({s:.4f}) / 3 = {-s / 3:.4f} nats par token",
+               f"- perplexité = exp({-s / 3:.4f}) = **{math.exp(-s / 3):.2f}**",
+               f"- vérification : (p1 × p2 × p3)^(−1/3) = ({produit:.4e})^(−1/3) = {produit ** (-1 / 3):.2f}"]
+    return lignes
+
+
 def calcul_main(tok, modele, commit):
     debut = tok.bos_token_id if tok.bos_token_id is not None else tok.eos_token_id
-    ids = [debut] + tok(PHRASE_MAIN, add_special_tokens=False)["input_ids"]
-    lps = logprobs_tokens(ids, modele, n_contexte=1)          # lps[i] = log p(ids[i + 1] | ids[:i + 1])
     a, b = TOKENS_MAIN
-    lignes = [f"# Perplexité refaite à la main sur 3 tokens\n",
+    # 1. Dans le texte mesuré : la phrase à sa place dans docstrings_toolz.txt, avec les tokens qui la précèdent.
+    with open(os.path.join(RACINE, "data", "ppl", "docstrings_toolz.txt"), encoding="utf-8") as f:
+        texte = f.read()
+    enc = tok(texte, add_special_tokens=False, return_offsets_mapping=True)
+    pos = texte.index(PHRASE_MAIN)
+    k = next(i for i, (d, _) in enumerate(enc["offset_mapping"]) if d >= pos)   # 1er token de la phrase
+    n_ctx = min(CONTEXTE_MAIN, k)
+    ids = enc["input_ids"][k - n_ctx:k + 9]
+    lps = logprobs_tokens(ids, modele, n_contexte=1)
+    # 2. Sans contexte : la phrase seule, après le token de début.
+    ids0 = [debut] + tok(PHRASE_MAIN, add_special_tokens=False)["input_ids"]
+    lps0 = logprobs_tokens(ids0, modele, n_contexte=1)
+    lignes = ["# Perplexité refaite à la main sur 3 tokens\n",
               f"Généré par `python scripts/lot2_ppl.py` (commit `{commit}`), modèle `{MODELE}`.\n",
-              f"Phrase : « {PHRASE_MAIN} » (première ligne de la doc de `toolz.partition`), précédée du token "
-              f"de début `{tok.convert_ids_to_tokens(debut)}`. Découpage SmolLM2 : "
-              + " · ".join(f"`{tok.decode([i])}`" for i in ids[1:]) + "\n",
-              "| token prédit | contexte | p(token \\| contexte) | ln p |", "|---|---|---|---|"]
-    choisis = []
-    for i in range(a, b):
-        tok_txt = tok.decode([ids[i + 1]])
-        ctx = tok.decode(ids[1:i + 1])
-        p = math.exp(lps[i])
-        choisis.append((tok_txt, p, lps[i]))
-        lignes.append(f"| `{tok_txt}` | « {ctx} » | {p:.4f} | {lps[i]:.4f} |")
-    s = sum(lp for _, _, lp in choisis)
-    produit = math.prod(p for _, p, _ in choisis)
-    lignes += ["", "Calcul :", "",
-               f"- somme des ln p = {' + '.join(f'({lp:.4f})' for _, _, lp in choisis)} = {s:.4f}",
-               f"- NLL moyenne = −{s:.4f} / 3 = {-s / 3:.4f} nats par token",
-               f"- perplexité = exp({-s / 3:.4f}) = **{math.exp(-s / 3):.2f}**",
-               f"- vérification : (p1 × p2 × p3)^(−1/3) = ({produit:.6f})^(−1/3) = {produit ** (-1 / 3):.2f}",
-               "",
-               f"Sur toute la phrase ({len(lps)} tokens prédits), la perplexité vaut "
-               f"{math.exp(-sum(lps) / len(lps)):.2f}."]
-    print("\n".join(lignes[4:]))
+              f"Phrase : « {PHRASE_MAIN} » (première ligne de la doc de `toolz.partition`). Découpage SmolLM2 : "
+              + " · ".join(f"`{tok.decode([i])}`" for i in ids0[1:])
+              + ". On refait la perplexité sur les 3 tokens ` sequence`, ` into`, ` tuples`.\n",
+              f"## 1. Dans le texte mesuré (catégorie `docstrings_toolz`)\n",
+              f"Comme dans la mesure, le modèle voit les {n_ctx} tokens qui précèdent la phrase dans "
+              f"`data/ppl/docstrings_toolz.txt` (la fin de la doc du symbole précédent).\n"]
+    lignes += lignes_calcul(tok, ids, lps, a, b, n_ctx)
+    lignes += ["", "## 2. Sans contexte (phrase seule après le token de début), pour comparaison\n"]
+    lignes += lignes_calcul(tok, ids0, lps0, a, b, 1)
+    lignes += ["", "Sans contexte, rien n'annonce une docstring : le modèle ne peut pas deviner ` sequence` après "
+               "« Partition ». C'est pourquoi la mesure utilise des fenêtres de 512 tokens, où chaque token est "
+               "prédit avec beaucoup de contexte."]
+    print("\n".join(lignes[3:]))
     return "\n".join(lignes) + "\n"
 
 
