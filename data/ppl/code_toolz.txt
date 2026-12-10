@@ -1,0 +1,1345 @@
+from .itertoolz import *
+from .functoolz import *
+from .dicttoolz import *
+from .recipes import *
+from functools import partial, reduce
+sorted = sorted
+map = map
+filter = filter
+comp = compose
+from . import curried, sandbox
+functoolz._sigs.create_signature_registry()
+
+def __getattr__(name):
+    if name == '__version__':
+        from importlib.metadata import version
+        rv = version('toolz')
+        globals()[name] = rv
+        return rv
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
+
+import functools
+import inspect
+import itertools
+import operator
+from importlib import import_module
+from .functoolz import is_partial_args, is_arity, has_varargs, has_keywords, num_required_args
+import builtins
+module_info = {}
+module_info[builtins] = dict(abs=[lambda x: None], all=[lambda iterable: None], anext=[lambda aiterator: None, lambda aiterator, default: None], any=[lambda iterable: None], apply=[lambda object: None, lambda object, args: None, lambda object, args, kwargs: None], ascii=[lambda obj: None], bin=[lambda number: None], bool=[lambda x=False: None], buffer=[lambda object: None, lambda object, offset: None, lambda object, offset, size: None], bytearray=[lambda: None, lambda int: None, lambda string, encoding='utf8', errors='strict': None], callable=[lambda obj: None], chr=[lambda i: None], classmethod=[lambda function: None], cmp=[lambda x, y: None], coerce=[lambda x, y: None], complex=[lambda real=0, imag=0: None], delattr=[lambda obj, name: None], dict=[lambda **kwargs: None, lambda mapping, **kwargs: None], dir=[lambda: None, lambda object: None], divmod=[lambda x, y: None], enumerate=[(0, lambda iterable, start=0: None)], eval=[lambda source: None, lambda source, globals: None, lambda source, globals, locals: None], execfile=[lambda filename: None, lambda filename, globals: None, lambda filename, globals, locals: None], file=[(0, lambda name, mode='r', buffering=-1: None)], filter=[lambda function, iterable: None], float=[lambda x=0.0: None], format=[lambda value: None, lambda value, format_spec: None], frozendict=[lambda **kwargs: None, lambda mapping, **kwargs: None], frozenset=[lambda: None, lambda iterable: None], getattr=[lambda object, name: None, lambda object, name, default: None], globals=[lambda: None], hasattr=[lambda obj, name: None], hash=[lambda obj: None], hex=[lambda number: None], id=[lambda obj: None], input=[lambda: None, lambda prompt: None], int=[lambda x=0: None, (0, lambda x, base=10: None)], intern=[lambda string: None], isinstance=[lambda obj, class_or_tuple: None], issubclass=[lambda cls, class_or_tuple: None], iter=[lambda iterable: None, lambda callable, sentinel: None], len=[lambda obj: None], list=[lambda: None, lambda iterable: None], locals=[lambda: None], long=[lambda x=0: None, (0, lambda x, base=10: None)], map=[lambda func, sequence, *iterables: None], memoryview=[(0, lambda object: None)], next=[lambda iterator: None, lambda iterator, default: None], object=[lambda: None], oct=[lambda number: None], ord=[lambda c: None], pow=[lambda x, y: None, lambda x, y, z: None], property=[lambda fget=None, fset=None, fdel=None, doc=None: None], range=[lambda stop: None, lambda start, stop: None, lambda start, stop, step: None], raw_input=[lambda: None, lambda prompt: None], reduce=[lambda function, sequence: None, lambda function, sequence, initial: None], reload=[lambda module: None], repr=[lambda obj: None], reversed=[lambda sequence: None], round=[(0, lambda number, ndigits=0: None)], set=[lambda: None, lambda iterable: None], setattr=[lambda obj, name, value: None], slice=[lambda stop: None, lambda start, stop: None, lambda start, stop, step: None], staticmethod=[lambda function: None], sum=[lambda iterable: None, lambda iterable, start: None], super=[lambda type: None, lambda type, obj: None], tuple=[lambda: None, lambda iterable: None], type=[lambda object: None, lambda name, bases, dict: None], unichr=[lambda i: None], unicode=[lambda object: None, lambda string='', encoding='utf8', errors='strict': None], vars=[lambda: None, lambda object: None], xrange=[lambda stop: None, lambda start, stop: None, lambda start, stop, step: None], zip=[lambda *iterables: None], __build_class__=[(2, lambda func, name, *bases, **kwds: None, ('metaclass',))], __import__=[(0, lambda name, globals=None, locals=None, fromlist=None, level=None: None)])
+module_info[builtins]['exec'] = [lambda source: None, lambda source, globals: None, lambda source, globals, locals: None]
+module_info[builtins].update(breakpoint=[lambda *args, **kws: None], bytes=[lambda: None, lambda int: None, lambda string, encoding='utf8', errors='strict': None], compile=[(0, lambda source, filename, mode, flags=0, dont_inherit=False, optimize=-1: None)], max=[(1, lambda iterable: None, ('default', 'key')), (1, lambda arg1, arg2, *args: None, ('key',))], min=[(1, lambda iterable: None, ('default', 'key')), (1, lambda arg1, arg2, *args: None, ('key',))], open=[(0, lambda file, mode='r', buffering=-1, encoding=None, errors=None, newline=None, closefd=True, opener=None: None)], sorted=[(1, lambda iterable: None, ('key', 'reverse'))], str=[lambda object='', encoding='utf', errors='strict': None])
+module_info[builtins]['print'] = [(0, lambda *args: None, ('sep', 'end', 'file', 'flush'))]
+module_info[functools] = dict(cmp_to_key=[(0, lambda mycmp: None)], partial=[lambda func, *args, **kwargs: None], partialmethod=[lambda func, *args, **kwargs: None], reduce=[lambda function, sequence: None, lambda function, sequence, initial: None])
+module_info[itertools] = dict(accumulate=[(0, lambda iterable, func=None: None)], chain=[lambda *iterables: None], combinations=[(0, lambda iterable, r: None)], combinations_with_replacement=[(0, lambda iterable, r: None)], compress=[(0, lambda data, selectors: None)], count=[lambda start=0, step=1: None], cycle=[lambda iterable: None], dropwhile=[lambda predicate, iterable: None], filterfalse=[lambda function, sequence: None], groupby=[(0, lambda iterable, key=None: None)], ifilter=[lambda function, sequence: None], ifilterfalse=[lambda function, sequence: None], imap=[lambda func, sequence, *iterables: None], islice=[lambda iterable, stop: None, lambda iterable, start, stop: None, lambda iterable, start, stop, step: None], izip=[lambda *iterables: None], izip_longest=[(0, lambda *iterables: None, ('fillvalue',))], pairwise=[lambda iterable: None], permutations=[(0, lambda iterable, r=0: None)], product=[(0, lambda *iterables: None, ('repeat',))], repeat=[(0, lambda object, times=0: None)], starmap=[lambda function, sequence: None], takewhile=[lambda predicate, iterable: None], tee=[lambda iterable: None, lambda iterable, n: None], zip_longest=[(0, lambda *iterables: None, ('fillvalue',))])
+module_info[operator] = dict(__abs__=[lambda a: None], __add__=[lambda a, b: None], __and__=[lambda a, b: None], __concat__=[lambda a, b: None], __contains__=[lambda a, b: None], __delitem__=[lambda a, b: None], __delslice__=[lambda a, b, c: None], __div__=[lambda a, b: None], __eq__=[lambda a, b: None], __floordiv__=[lambda a, b: None], __ge__=[lambda a, b: None], __getitem__=[lambda a, b: None], __getslice__=[lambda a, b, c: None], __gt__=[lambda a, b: None], __iadd__=[lambda a, b: None], __iand__=[lambda a, b: None], __iconcat__=[lambda a, b: None], __idiv__=[lambda a, b: None], __ifloordiv__=[lambda a, b: None], __ilshift__=[lambda a, b: None], __imatmul__=[lambda a, b: None], __imod__=[lambda a, b: None], __imul__=[lambda a, b: None], __index__=[lambda a: None], __inv__=[lambda a: None], __invert__=[lambda a: None], __ior__=[lambda a, b: None], __ipow__=[lambda a, b: None], __irepeat__=[lambda a, b: None], __irshift__=[lambda a, b: None], __isub__=[lambda a, b: None], __itruediv__=[lambda a, b: None], __ixor__=[lambda a, b: None], __le__=[lambda a, b: None], __lshift__=[lambda a, b: None], __lt__=[lambda a, b: None], __matmul__=[lambda a, b: None], __mod__=[lambda a, b: None], __mul__=[lambda a, b: None], __ne__=[lambda a, b: None], __neg__=[lambda a: None], __not__=[lambda a: None], __or__=[lambda a, b: None], __pos__=[lambda a: None], __pow__=[lambda a, b: None], __repeat__=[lambda a, b: None], __rshift__=[lambda a, b: None], __setitem__=[lambda a, b, c: None], __setslice__=[lambda a, b, c, d: None], __sub__=[lambda a, b: None], __truediv__=[lambda a, b: None], __xor__=[lambda a, b: None], _abs=[lambda x: None], _compare_digest=[lambda a, b: None], abs=[lambda a: None], add=[lambda a, b: None], and_=[lambda a, b: None], attrgetter=[lambda attr, *args: None], concat=[lambda a, b: None], contains=[lambda a, b: None], countOf=[lambda a, b: None], delitem=[lambda a, b: None], delslice=[lambda a, b, c: None], div=[lambda a, b: None], eq=[lambda a, b: None], floordiv=[lambda a, b: None], ge=[lambda a, b: None], getitem=[lambda a, b: None], getslice=[lambda a, b, c: None], gt=[lambda a, b: None], iadd=[lambda a, b: None], iand=[lambda a, b: None], iconcat=[lambda a, b: None], idiv=[lambda a, b: None], ifloordiv=[lambda a, b: None], ilshift=[lambda a, b: None], imatmul=[lambda a, b: None], imod=[lambda a, b: None], imul=[lambda a, b: None], index=[lambda a: None], indexOf=[lambda a, b: None], inv=[lambda a: None], invert=[lambda a: None], ior=[lambda a, b: None], ipow=[lambda a, b: None], irepeat=[lambda a, b: None], irshift=[lambda a, b: None], is_=[lambda a, b: None], is_not=[lambda a, b: None], isCallable=[lambda a: None], isMappingType=[lambda a: None], isNumberType=[lambda a: None], isSequenceType=[lambda a: None], isub=[lambda a, b: None], itemgetter=[lambda item, *args: None], itruediv=[lambda a, b: None], ixor=[lambda a, b: None], le=[lambda a, b: None], length_hint=[lambda obj: None, lambda obj, default: None], lshift=[lambda a, b: None], lt=[lambda a, b: None], matmul=[lambda a, b: None], methodcaller=[lambda name, *args, **kwargs: None], mod=[lambda a, b: None], mul=[lambda a, b: None], ne=[lambda a, b: None], neg=[lambda a: None], not_=[lambda a: None], or_=[lambda a, b: None], pos=[lambda a: None], pow=[lambda a, b: None], repeat=[lambda a, b: None], rshift=[lambda a, b: None], sequenceIncludes=[lambda a, b: None], setitem=[lambda a, b, c: None], setslice=[lambda a, b, c, d: None], sub=[lambda a, b: None], truediv=[lambda a, b: None], truth=[lambda a: None], xor=[lambda a, b: None])
+module_info['toolz'] = dict(curry=[(0, lambda *args, **kwargs: None)], excepts=[(0, lambda exc, func, handler=None: None)], flip=[(0, lambda func=None, a=None, b=None: None)], juxt=[(0, lambda *funcs: None)], memoize=[(0, lambda func=None, cache=None, key=None: None)])
+module_info['toolz.functoolz'] = dict(Compose=[(0, lambda funcs: None)], InstanceProperty=[(0, lambda fget=None, fset=None, fdel=None, doc=None, classval=None: None)])
+
+def num_pos_args(sigspec):
+    return sum((1 for x in sigspec.parameters.values() if x.kind == x.POSITIONAL_OR_KEYWORD and x.default is x.empty))
+
+def get_exclude_keywords(num_pos_only, sigspec):
+    if num_pos_only == 0:
+        return ()
+    has_kwargs = any((x.kind == x.VAR_KEYWORD for x in sigspec.parameters.values()))
+    if not has_kwargs:
+        return ()
+    pos_args = list(sigspec.parameters.values())[:num_pos_only]
+    return tuple((x.name for x in pos_args))
+
+def signature_or_spec(func):
+    try:
+        return inspect.signature(func)
+    except (ValueError, TypeError):
+        return None
+
+def expand_sig(sig):
+    if isinstance(sig, tuple):
+        if len(sig) == 3:
+            num_pos_only, func, keyword_only = sig
+            assert isinstance(sig[-1], tuple)
+        else:
+            num_pos_only, func = sig
+            keyword_only = ()
+        sigspec = signature_or_spec(func)
+    else:
+        func = sig
+        sigspec = signature_or_spec(func)
+        num_pos_only = num_pos_args(sigspec)
+        keyword_only = ()
+    keyword_exclude = get_exclude_keywords(num_pos_only, sigspec)
+    return (num_pos_only, func, keyword_only + keyword_exclude, sigspec)
+signatures = {}
+
+def create_signature_registry(module_info=module_info, signatures=signatures):
+    for module, info in module_info.items():
+        if isinstance(module, str):
+            module = import_module(module)
+        for name, sigs in info.items():
+            if hasattr(module, name):
+                new_sigs = tuple((expand_sig(sig) for sig in sigs))
+                signatures[getattr(module, name)] = new_sigs
+
+def check_valid(sig, args, kwargs):
+    num_pos_only, func, keyword_exclude, sigspec = sig
+    if len(args) < num_pos_only:
+        return False
+    if keyword_exclude:
+        kwargs = dict(kwargs)
+        for item in keyword_exclude:
+            kwargs.pop(item, None)
+    try:
+        func(*args, **kwargs)
+        return True
+    except TypeError:
+        return False
+
+def _is_valid_args(func, args, kwargs):
+    if func not in signatures:
+        return None
+    sigs = signatures[func]
+    return any((check_valid(sig, args, kwargs) for sig in sigs))
+
+def check_partial(sig, args, kwargs):
+    num_pos_only, func, keyword_exclude, sigspec = sig
+    if len(args) < num_pos_only:
+        pad = (None,) * (num_pos_only - len(args))
+        args = args + pad
+    if keyword_exclude:
+        kwargs = dict(kwargs)
+        for item in keyword_exclude:
+            kwargs.pop(item, None)
+    return is_partial_args(func, args, kwargs, sigspec)
+
+def _is_partial_args(func, args, kwargs):
+    if func not in signatures:
+        return None
+    sigs = signatures[func]
+    return any((check_partial(sig, args, kwargs) for sig in sigs))
+
+def check_arity(n, sig):
+    num_pos_only, func, keyword_exclude, sigspec = sig
+    if keyword_exclude or num_pos_only > n:
+        return False
+    return is_arity(n, func, sigspec)
+
+def _is_arity(n, func):
+    if func not in signatures:
+        return None
+    sigs = signatures[func]
+    checks = [check_arity(n, sig) for sig in sigs]
+    if all(checks):
+        return True
+    elif any(checks):
+        return None
+    return False
+
+def check_varargs(sig):
+    num_pos_only, func, keyword_exclude, sigspec = sig
+    return has_varargs(func, sigspec)
+
+def _has_varargs(func):
+    if func not in signatures:
+        return None
+    sigs = signatures[func]
+    checks = [check_varargs(sig) for sig in sigs]
+    if all(checks):
+        return True
+    elif any(checks):
+        return None
+    return False
+
+def check_keywords(sig):
+    num_pos_only, func, keyword_exclude, sigspec = sig
+    if keyword_exclude:
+        return True
+    return has_keywords(func, sigspec)
+
+def _has_keywords(func):
+    if func not in signatures:
+        return None
+    sigs = signatures[func]
+    checks = [check_keywords(sig) for sig in sigs]
+    if all(checks):
+        return True
+    elif any(checks):
+        return None
+    return False
+
+def check_required_args(sig):
+    num_pos_only, func, keyword_exclude, sigspec = sig
+    return num_required_args(func, sigspec)
+
+def _num_required_args(func):
+    if func not in signatures:
+        return None
+    sigs = signatures[func]
+    vals = [check_required_args(sig) for sig in sigs]
+    val = vals[0]
+    if all((x == val for x in vals)):
+        return val
+    return None
+
+import warnings
+warnings.warn('The toolz.compatibility module is no longer needed in Python 3 and has been deprecated. Please import these utilities directly from the standard library. This module will be removed in a future release.', category=DeprecationWarning, stacklevel=2)
+import operator
+import sys
+PY3 = sys.version_info[0] > 2
+PY34 = sys.version_info[0] == 3 and sys.version_info[1] == 4
+PYPY = hasattr(sys, 'pypy_version_info') and PY3
+__all__ = ('map', 'filter', 'range', 'zip', 'reduce', 'zip_longest', 'iteritems', 'iterkeys', 'itervalues', 'filterfalse', 'PY3', 'PY34', 'PYPY')
+map = map
+filter = filter
+range = range
+zip = zip
+from functools import reduce
+from itertools import zip_longest
+from itertools import filterfalse
+iteritems = operator.methodcaller('items')
+iterkeys = operator.methodcaller('keys')
+itervalues = operator.methodcaller('values')
+from collections.abc import Sequence
+
+import operator
+import collections
+from functools import reduce
+from collections.abc import Mapping
+__all__ = ('merge', 'merge_with', 'valmap', 'keymap', 'itemmap', 'valfilter', 'keyfilter', 'itemfilter', 'assoc', 'dissoc', 'assoc_in', 'update_in', 'get_in')
+
+def _get_factory(f, kwargs):
+    factory = kwargs.pop('factory', dict)
+    if kwargs:
+        raise TypeError("{}() got an unexpected keyword argument '{}'".format(f.__name__, kwargs.popitem()[0]))
+    return factory
+
+def merge(*dicts, **kwargs):
+    if len(dicts) == 1 and (not isinstance(dicts[0], Mapping)):
+        dicts = dicts[0]
+    factory = _get_factory(merge, kwargs)
+    rv = factory()
+    for d in dicts:
+        rv.update(d)
+    return rv
+
+def merge_with(func, *dicts, **kwargs):
+    if len(dicts) == 1 and (not isinstance(dicts[0], Mapping)):
+        dicts = dicts[0]
+    factory = _get_factory(merge_with, kwargs)
+    values = collections.defaultdict(lambda: [].append)
+    for d in dicts:
+        for k, v in d.items():
+            values[k](v)
+    result = factory()
+    for k, v in values.items():
+        result[k] = func(v.__self__)
+    return result
+
+def valmap(func, d, factory=dict):
+    rv = factory()
+    rv.update(zip(d.keys(), map(func, d.values())))
+    return rv
+
+def keymap(func, d, factory=dict):
+    rv = factory()
+    rv.update(zip(map(func, d.keys()), d.values()))
+    return rv
+
+def itemmap(func, d, factory=dict):
+    rv = factory()
+    rv.update(map(func, d.items()))
+    return rv
+
+def valfilter(predicate, d, factory=dict):
+    rv = factory()
+    for k, v in d.items():
+        if predicate(v):
+            rv[k] = v
+    return rv
+
+def keyfilter(predicate, d, factory=dict):
+    rv = factory()
+    for k, v in d.items():
+        if predicate(k):
+            rv[k] = v
+    return rv
+
+def itemfilter(predicate, d, factory=dict):
+    rv = factory()
+    for item in d.items():
+        if predicate(item):
+            k, v = item
+            rv[k] = v
+    return rv
+
+def assoc(d, key, value, factory=dict):
+    d2 = factory()
+    d2.update(d)
+    d2[key] = value
+    return d2
+
+def dissoc(d, *keys, **kwargs):
+    factory = _get_factory(dissoc, kwargs)
+    d2 = factory()
+    if len(keys) < len(d) * 0.6:
+        d2.update(d)
+        for key in keys:
+            if key in d2:
+                del d2[key]
+    else:
+        remaining = set(d)
+        remaining.difference_update(keys)
+        for k in remaining:
+            d2[k] = d[k]
+    return d2
+
+def assoc_in(d, keys, value, factory=dict):
+    return update_in(d, keys, lambda x: value, value, factory)
+
+def update_in(d, keys, func, default=None, factory=dict):
+    ks = iter(keys)
+    k = next(ks)
+    rv = inner = factory()
+    rv.update(d)
+    for key in ks:
+        if k in d:
+            d = d[k]
+            dtemp = factory()
+            dtemp.update(d)
+        else:
+            d = dtemp = factory()
+        inner[k] = inner = dtemp
+        k = key
+    if k in d:
+        inner[k] = func(d[k])
+    else:
+        inner[k] = func(default)
+    return rv
+
+def get_in(keys, coll, default=None, no_default=False):
+    try:
+        return reduce(operator.getitem, keys, coll)
+    except (KeyError, IndexError, TypeError):
+        if no_default:
+            raise
+        return default
+
+from functools import reduce, partial
+import inspect
+import sys
+from operator import attrgetter, not_
+from importlib import import_module
+from types import MethodType
+from .utils import no_default
+if sys.version_info >= (3, 14):
+    import annotationlib
+__all__ = ('identity', 'apply', 'thread_first', 'thread_last', 'memoize', 'compose', 'compose_left', 'pipe', 'complement', 'juxt', 'do', 'curry', 'flip', 'excepts')
+PYPY = hasattr(sys, 'pypy_version_info')
+
+def identity(x):
+    return x
+
+def apply(*func_and_args, **kwargs):
+    if not func_and_args:
+        raise TypeError('func argument is required')
+    func, args = (func_and_args[0], func_and_args[1:])
+    return func(*args, **kwargs)
+
+def thread_first(val, *forms):
+
+    def evalform_front(val, form):
+        if callable(form):
+            return form(val)
+        if isinstance(form, tuple):
+            func, args = (form[0], form[1:])
+            args = (val,) + args
+            return func(*args)
+    return reduce(evalform_front, forms, val)
+
+def thread_last(val, *forms):
+
+    def evalform_back(val, form):
+        if callable(form):
+            return form(val)
+        if isinstance(form, tuple):
+            func, args = (form[0], form[1:])
+            args = args + (val,)
+            return func(*args)
+    return reduce(evalform_back, forms, val)
+
+def instanceproperty(fget=None, fset=None, fdel=None, doc=None, classval=None):
+    if fget is None:
+        return partial(instanceproperty, fset=fset, fdel=fdel, doc=doc, classval=classval)
+    return InstanceProperty(fget=fget, fset=fset, fdel=fdel, doc=doc, classval=classval)
+
+class InstanceProperty(property):
+
+    def __init__(self, fget=None, fset=None, fdel=None, doc=None, classval=None):
+        self.classval = classval
+        property.__init__(self, fget=fget, fset=fset, fdel=fdel, doc=doc)
+
+    def __get__(self, obj, type=None):
+        if obj is None:
+            return self.classval
+        return property.__get__(self, obj, type)
+
+    def __reduce__(self):
+        state = (self.fget, self.fset, self.fdel, self.__doc__, self.classval)
+        return (InstanceProperty, state)
+
+class curry:
+
+    def __init__(self, *args, **kwargs):
+        if not args:
+            raise TypeError('__init__() takes at least 2 arguments (1 given)')
+        func, args = (args[0], args[1:])
+        if not callable(func):
+            raise TypeError('Input must be callable')
+        if hasattr(func, 'func') and hasattr(func, 'args') and hasattr(func, 'keywords') and isinstance(func.args, tuple):
+            _kwargs = {}
+            if func.keywords:
+                _kwargs.update(func.keywords)
+            _kwargs.update(kwargs)
+            kwargs = _kwargs
+            args = func.args + args
+            func = func.func
+        if kwargs:
+            self._partial = partial(func, *args, **kwargs)
+        else:
+            self._partial = partial(func, *args)
+        self.__doc__ = getattr(func, '__doc__', None)
+        self.__name__ = getattr(func, '__name__', '<curry>')
+        self.__module__ = getattr(func, '__module__', None)
+        self.__qualname__ = getattr(func, '__qualname__', None)
+        self._sigspec = None
+        self._has_unknown_args = None
+
+    @instanceproperty
+    def func(self):
+        return self._partial.func
+
+    @instanceproperty
+    def __signature__(self):
+        sig = inspect.signature(self.func)
+        args = self.args or ()
+        keywords = self.keywords or {}
+        if is_partial_args(self.func, args, keywords, sig) is False:
+            raise TypeError('curry object has incorrect arguments')
+        params = list(sig.parameters.values())
+        skip = 0
+        for param in params[:len(args)]:
+            if param.kind == param.VAR_POSITIONAL:
+                break
+            skip += 1
+        kwonly = False
+        newparams = []
+        for param in params[skip:]:
+            kind = param.kind
+            default = param.default
+            if kind == param.VAR_KEYWORD:
+                pass
+            elif kind == param.VAR_POSITIONAL:
+                if kwonly:
+                    continue
+            elif param.name in keywords:
+                default = keywords[param.name]
+                kind = param.KEYWORD_ONLY
+                kwonly = True
+            else:
+                if kwonly:
+                    kind = param.KEYWORD_ONLY
+                if default is param.empty:
+                    default = no_default
+            newparams.append(param.replace(default=default, kind=kind))
+        return sig.replace(parameters=newparams)
+
+    @instanceproperty
+    def args(self):
+        return self._partial.args
+
+    @instanceproperty
+    def keywords(self):
+        return self._partial.keywords
+
+    @instanceproperty
+    def func_name(self):
+        return self.__name__
+
+    def __str__(self):
+        return str(self.func)
+
+    def __repr__(self):
+        return repr(self.func)
+
+    def __hash__(self):
+        return hash((self.func, self.args, frozenset(self.keywords.items()) if self.keywords else None))
+
+    def __eq__(self, other):
+        return isinstance(other, curry) and self.func == other.func and (self.args == other.args) and (self.keywords == other.keywords)
+
+    def __ne__(self, other):
+        return not self.__eq__(other)
+
+    def __call__(self, *args, **kwargs):
+        try:
+            return self._partial(*args, **kwargs)
+        except TypeError as exc:
+            if self._should_curry(args, kwargs, exc):
+                return self.bind(*args, **kwargs)
+            raise
+
+    def _should_curry(self, args, kwargs, exc=None):
+        func = self.func
+        args = self.args + args
+        if self.keywords:
+            kwargs = dict(self.keywords, **kwargs)
+        if self._sigspec is None:
+            sigspec = self._sigspec = _sigs.signature_or_spec(func)
+            self._has_unknown_args = has_varargs(func, sigspec) is not False
+        else:
+            sigspec = self._sigspec
+        if is_partial_args(func, args, kwargs, sigspec) is False:
+            return False
+        elif self._has_unknown_args:
+            return True
+        elif not is_valid_args(func, args, kwargs, sigspec):
+            return True
+        else:
+            return False
+
+    def bind(self, *args, **kwargs):
+        return type(self)(self, *args, **kwargs)
+
+    def call(self, *args, **kwargs):
+        return self._partial(*args, **kwargs)
+
+    def __get__(self, instance, owner):
+        if instance is None:
+            return self
+        return curry(self, instance)
+
+    def __reduce__(self):
+        func = self.func
+        modname = getattr(func, '__module__', None)
+        qualname = getattr(func, '__qualname__', None)
+        if qualname is None:
+            qualname = getattr(func, '__name__', None)
+        is_decorated = None
+        if modname and qualname:
+            attrs = []
+            obj = import_module(modname)
+            for attr in qualname.split('.'):
+                if isinstance(obj, curry):
+                    attrs.append('func')
+                    obj = obj.func
+                obj = getattr(obj, attr, None)
+                if obj is None:
+                    break
+                attrs.append(attr)
+            if isinstance(obj, curry) and obj.func is func:
+                is_decorated = obj is self
+                qualname = '.'.join(attrs)
+                func = f'{modname}:{qualname}'
+        userdict = tuple(((k, v) for k, v in self.__dict__.items() if k not in ('_partial', '_sigspec')))
+        state = (type(self), func, self.args, self.keywords, userdict, is_decorated)
+        return (_restore_curry, state)
+
+def _restore_curry(cls, func, args, kwargs, userdict, is_decorated):
+    if isinstance(func, str):
+        modname, qualname = func.rsplit(':', 1)
+        obj = import_module(modname)
+        for attr in qualname.split('.'):
+            obj = getattr(obj, attr)
+        if is_decorated:
+            return obj
+        func = obj.func
+    obj = cls(func, *args, **kwargs or {})
+    obj.__dict__.update(userdict)
+    return obj
+
+@curry
+def memoize(func, cache=None, key=None):
+    if cache is None:
+        cache = {}
+    try:
+        may_have_kwargs = has_keywords(func) is not False
+        is_unary = is_arity(1, func)
+    except TypeError:
+        may_have_kwargs = True
+        is_unary = False
+    if key is None:
+        if is_unary:
+
+            def key(args, kwargs):
+                return args[0]
+        elif may_have_kwargs:
+
+            def key(args, kwargs):
+                return (args or None, frozenset(kwargs.items()) if kwargs else None)
+        else:
+
+            def key(args, kwargs):
+                return args
+
+    def memof(*args, **kwargs):
+        k = key(args, kwargs)
+        try:
+            return cache[k]
+        except TypeError:
+            raise TypeError('Arguments to memoized function must be hashable')
+        except KeyError:
+            cache[k] = result = func(*args, **kwargs)
+            return result
+    try:
+        memof.__name__ = func.__name__
+    except AttributeError:
+        pass
+    memof.__doc__ = func.__doc__
+    memof.__wrapped__ = func
+    return memof
+
+class _InstanceAnnotations(dict):
+    __slots__ = ('fget',)
+
+    def __init__(self, fget):
+        self.fget = fget
+
+    def __get__(self, obj, type=None):
+        return self if obj is None else self.fget(obj)
+
+class Compose:
+    __slots__ = ('first', 'funcs')
+
+    def __init__(self, funcs):
+        funcs = tuple(reversed(funcs))
+        self.first = funcs[0]
+        self.funcs = funcs[1:]
+
+    def __call__(self, *args, **kwargs):
+        ret = self.first(*args, **kwargs)
+        for f in self.funcs:
+            ret = f(ret)
+        return ret
+
+    def __getstate__(self):
+        return (self.first, self.funcs)
+
+    def __setstate__(self, state):
+        self.first, self.funcs = state
+
+    @instanceproperty(classval=__doc__)
+    def __doc__(self):
+
+        def composed_doc(*fs):
+            if not fs:
+                return '*args, **kwargs'
+            return f'{fs[0].__name__}({composed_doc(*fs[1:])})'
+        try:
+            return 'lambda *args, **kwargs: ' + composed_doc(*reversed((self.first,) + self.funcs))
+        except AttributeError:
+            return 'A composition of functions'
+
+    @property
+    def __name__(self):
+        try:
+            return '_of_'.join((f.__name__ for f in reversed((self.first,) + self.funcs)))
+        except AttributeError:
+            return type(self).__name__
+
+    def __repr__(self):
+        return '{.__class__.__name__}{!r}'.format(self, tuple(reversed((self.first,) + self.funcs)))
+
+    def __eq__(self, other):
+        if isinstance(other, Compose):
+            return other.first == self.first and other.funcs == self.funcs
+        return NotImplemented
+
+    def __ne__(self, other):
+        equality = self.__eq__(other)
+        return NotImplemented if equality is NotImplemented else not equality
+
+    def __hash__(self):
+        return hash(self.first) ^ hash(self.funcs)
+
+    def __get__(self, obj, objtype=None):
+        return self if obj is None else MethodType(self, obj)
+
+    @instanceproperty
+    def __signature__(self):
+        base = inspect.signature(self.first)
+        last = inspect.signature(self.funcs[-1])
+        return base.replace(return_annotation=last.return_annotation)
+    __wrapped__ = instanceproperty(attrgetter('first'))
+
+    def _combined_annotations(self, annotation_format=None):
+        if annotation_format is None:
+            kwargs = {}
+            lazy = False
+        else:
+            kwargs = {'annotation_format': annotation_format}
+            lazy = annotation_format != annotationlib.Format.VALUE
+
+        def annotations_of(func):
+            if isinstance(func, Compose):
+                return func._combined_annotations(annotation_format)
+            try:
+                sig = inspect.signature(func, **kwargs)
+            except (TypeError, ValueError):
+                return {}
+            except NameError:
+                if not lazy:
+                    raise
+                return {}
+            rv = {name: param.annotation for name, param in sig.parameters.items() if param.annotation is not param.empty}
+            if sig.return_annotation is not sig.empty:
+                rv['return'] = sig.return_annotation
+            return rv
+        annotations = annotations_of(self.first)
+        annotations.pop('return', None)
+        last = self.funcs[-1] if self.funcs else self.first
+        last_annotations = annotations_of(last)
+        if 'return' in last_annotations:
+            annotations['return'] = last_annotations['return']
+        return annotations
+    __annotations__ = _InstanceAnnotations(_combined_annotations)
+    if sys.version_info >= (3, 14):
+
+        def _get_annotate(self):
+
+            def annotate(format):
+                Format = annotationlib.Format
+                if format == Format.STRING:
+                    return annotationlib.annotations_to_string(self._combined_annotations(format))
+                if format in (Format.VALUE, Format.FORWARDREF):
+                    return self._combined_annotations(format)
+                raise NotImplementedError(format)
+            return annotate
+        __annotate__ = instanceproperty(_get_annotate)
+
+def compose(*funcs):
+    if not funcs:
+        return identity
+    if len(funcs) == 1:
+        return funcs[0]
+    else:
+        return Compose(funcs)
+
+def compose_left(*funcs):
+    return compose(*reversed(funcs))
+
+def pipe(data, *funcs):
+    for func in funcs:
+        data = func(data)
+    return data
+
+def complement(func):
+    return compose(not_, func)
+
+class juxt:
+    __slots__ = ['funcs']
+
+    def __init__(self, *funcs):
+        if len(funcs) == 1 and (not callable(funcs[0])):
+            funcs = funcs[0]
+        self.funcs = tuple(funcs)
+
+    def __call__(self, *args, **kwargs):
+        return tuple((func(*args, **kwargs) for func in self.funcs))
+
+    def __getstate__(self):
+        return self.funcs
+
+    def __setstate__(self, state):
+        self.funcs = state
+
+def do(func, x):
+    func(x)
+    return x
+
+@curry
+def flip(func, a, b):
+    return func(b, a)
+
+def return_none(exc):
+    return None
+
+class excepts:
+
+    def __init__(self, exc, func, handler=return_none):
+        self.exc = exc
+        self.func = func
+        self.handler = handler
+
+    def __call__(self, *args, **kwargs):
+        try:
+            return self.func(*args, **kwargs)
+        except self.exc as e:
+            return self.handler(e)
+
+    @instanceproperty(classval=__doc__)
+    def __doc__(self):
+        from textwrap import dedent
+        exc = self.exc
+        try:
+            if isinstance(exc, tuple):
+                exc_name = '(%s)' % ', '.join(map(attrgetter('__name__'), exc))
+            else:
+                exc_name = exc.__name__
+            return dedent('                A wrapper around {inst.func.__name__!r} that will except:\n                {exc}\n                and handle any exceptions with {inst.handler.__name__!r}.\n\n                Docs for {inst.func.__name__!r}:\n                {inst.func.__doc__}\n\n                Docs for {inst.handler.__name__!r}:\n                {inst.handler.__doc__}\n                ').format(inst=self, exc=exc_name)
+        except AttributeError:
+            return type(self).__doc__
+
+    @property
+    def __name__(self):
+        exc = self.exc
+        try:
+            if isinstance(exc, tuple):
+                exc_name = '_or_'.join(map(attrgetter('__name__'), exc))
+            else:
+                exc_name = exc.__name__
+            return f'{self.func.__name__}_excepting_{exc_name}'
+        except AttributeError:
+            return 'excepting'
+
+def _check_sigspec(sigspec, func, builtin_func, *builtin_args):
+    if sigspec is None:
+        try:
+            sigspec = inspect.signature(func)
+        except (ValueError, TypeError) as e:
+            sigspec = e
+    if isinstance(sigspec, ValueError):
+        return (None, builtin_func(*builtin_args))
+    elif not isinstance(sigspec, inspect.Signature):
+        if func in _sigs.signatures and (hasattr(func, '__signature__') and hasattr(func.__signature__, '__get__')):
+            val = builtin_func(*builtin_args)
+            return (None, val)
+        return (None, False)
+    return (sigspec, None)
+if PYPY:
+    _check_sigspec_orig = _check_sigspec
+
+    def _check_sigspec(sigspec, func, builtin_func, *builtin_args):
+        if func in _sigs.signatures:
+            val = builtin_func(*builtin_args)
+            return (None, val)
+        return _check_sigspec_orig(sigspec, func, builtin_func, *builtin_args)
+_check_sigspec.__doc__ = " Private function to aid in introspection compatibly across Python versions.\n\nIf a callable doesn't have a signature (Python 3) or an argspec (Python 2),\nthe signature registry in toolz._signatures is used.\n"
+
+def num_required_args(func, sigspec=None):
+    sigspec, rv = _check_sigspec(sigspec, func, _sigs._num_required_args, func)
+    if sigspec is None:
+        return rv
+    return sum((1 for p in sigspec.parameters.values() if p.default is p.empty and p.kind in (p.POSITIONAL_OR_KEYWORD, p.POSITIONAL_ONLY)))
+
+def has_varargs(func, sigspec=None):
+    sigspec, rv = _check_sigspec(sigspec, func, _sigs._has_varargs, func)
+    if sigspec is None:
+        return rv
+    return any((p.kind == p.VAR_POSITIONAL for p in sigspec.parameters.values()))
+
+def has_keywords(func, sigspec=None):
+    sigspec, rv = _check_sigspec(sigspec, func, _sigs._has_keywords, func)
+    if sigspec is None:
+        return rv
+    return any((p.default is not p.empty or p.kind in (p.KEYWORD_ONLY, p.VAR_KEYWORD) for p in sigspec.parameters.values()))
+
+def is_valid_args(func, args, kwargs, sigspec=None):
+    sigspec, rv = _check_sigspec(sigspec, func, _sigs._is_valid_args, func, args, kwargs)
+    if sigspec is None:
+        return rv
+    try:
+        sigspec.bind(*args, **kwargs)
+    except TypeError:
+        return False
+    return True
+
+def is_partial_args(func, args, kwargs, sigspec=None):
+    sigspec, rv = _check_sigspec(sigspec, func, _sigs._is_partial_args, func, args, kwargs)
+    if sigspec is None:
+        return rv
+    try:
+        sigspec.bind_partial(*args, **kwargs)
+    except TypeError:
+        return False
+    return True
+
+def is_arity(n, func, sigspec=None):
+    sigspec, rv = _check_sigspec(sigspec, func, _sigs._is_arity, n, func)
+    if sigspec is None:
+        return rv
+    num = num_required_args(func, sigspec)
+    if num is not None:
+        num = num == n
+        if not num:
+            return False
+    varargs = has_varargs(func, sigspec)
+    if varargs:
+        return False
+    keywords = has_keywords(func, sigspec)
+    if keywords:
+        return False
+    if num is None or varargs is None or keywords is None:
+        return None
+    return True
+num_required_args.__doc__ = " Number of required positional arguments\n\n    This function relies on introspection and does not call the function.\n    Returns None if validity can't be determined.\n\n    >>> def f(x, y, z=3):\n    ...     return x + y + z\n    >>> num_required_args(f)\n    2\n    >>> def g(*args, **kwargs):\n    ...     pass\n    >>> num_required_args(g)\n    0\n    "
+has_varargs.__doc__ = " Does a function have variadic positional arguments?\n\n    This function relies on introspection and does not call the function.\n    Returns None if validity can't be determined.\n\n    >>> def f(*args):\n    ...    return args\n    >>> has_varargs(f)\n    True\n    >>> def g(**kwargs):\n    ...    return kwargs\n    >>> has_varargs(g)\n    False\n    "
+has_keywords.__doc__ = " Does a function have keyword arguments?\n\n    This function relies on introspection and does not call the function.\n    Returns None if validity can't be determined.\n\n    >>> def f(x, y=0):\n    ...     return x + y\n\n    >>> has_keywords(f)\n    True\n    "
+is_valid_args.__doc__ = " Is ``func(*args, **kwargs)`` a valid function call?\n\n    This function relies on introspection and does not call the function.\n    Returns None if validity can't be determined.\n\n    >>> def add(x, y):\n    ...     return x + y\n\n    >>> is_valid_args(add, (1,), {})\n    False\n    >>> is_valid_args(add, (1, 2), {})\n    True\n    >>> is_valid_args(map, (), {})\n    False\n\n    **Implementation notes**\n    Python 2 relies on ``inspect.getargspec``, which only works for\n    user-defined functions.  Python 3 uses ``inspect.signature``, which\n    works for many more types of callables.\n\n    Many builtins in the standard library are also supported.\n    "
+is_partial_args.__doc__ = " Can partial(func, *args, **kwargs)(*args2, **kwargs2) be a valid call?\n\n    Returns True *only* if the call is valid or if it is possible for the\n    call to become valid by adding more positional or keyword arguments.\n\n    This function relies on introspection and does not call the function.\n    Returns None if validity can't be determined.\n\n    >>> def add(x, y):\n    ...     return x + y\n\n    >>> is_partial_args(add, (1,), {})\n    True\n    >>> is_partial_args(add, (1, 2), {})\n    True\n    >>> is_partial_args(add, (1, 2, 3), {})\n    False\n    >>> is_partial_args(map, (), {})\n    True\n\n    **Implementation notes**\n    Python 2 relies on ``inspect.getargspec``, which only works for\n    user-defined functions.  Python 3 uses ``inspect.signature``, which\n    works for many more types of callables.\n\n    Many builtins in the standard library are also supported.\n    "
+from . import _signatures as _sigs
+
+import itertools
+import heapq
+import collections
+import operator
+from functools import partial
+from itertools import filterfalse, zip_longest
+from collections.abc import Sequence
+from toolz.utils import no_default
+__all__ = ('remove', 'accumulate', 'groupby', 'merge_sorted', 'interleave', 'unique', 'isiterable', 'isdistinct', 'take', 'drop', 'take_nth', 'first', 'second', 'nth', 'last', 'get', 'concat', 'concatv', 'mapcat', 'cons', 'interpose', 'frequencies', 'reduceby', 'iterate', 'sliding_window', 'partition', 'partition_all', 'count', 'pluck', 'join', 'tail', 'diff', 'topk', 'peek', 'peekn', 'random_sample')
+
+def remove(predicate, seq):
+    return filterfalse(predicate, seq)
+
+def accumulate(binop, seq, initial=no_default):
+    seq = iter(seq)
+    if initial == no_default:
+        try:
+            result = next(seq)
+        except StopIteration:
+            return
+    else:
+        result = initial
+    yield result
+    for elem in seq:
+        result = binop(result, elem)
+        yield result
+
+def groupby(key, seq):
+    if not callable(key):
+        key = getter(key)
+    d = collections.defaultdict(lambda: [].append)
+    for item in seq:
+        d[key(item)](item)
+    rv = {}
+    for k, v in d.items():
+        rv[k] = v.__self__
+    return rv
+
+def merge_sorted(*seqs, **kwargs):
+    if len(seqs) == 0:
+        return iter([])
+    elif len(seqs) == 1:
+        return iter(seqs[0])
+    key = kwargs.get('key', None)
+    if key is None:
+        return _merge_sorted_binary(seqs)
+    else:
+        return _merge_sorted_binary_key(seqs, key)
+
+def _merge_sorted_binary(seqs):
+    mid = len(seqs) // 2
+    L1 = seqs[:mid]
+    if len(L1) == 1:
+        seq1 = iter(L1[0])
+    else:
+        seq1 = _merge_sorted_binary(L1)
+    L2 = seqs[mid:]
+    if len(L2) == 1:
+        seq2 = iter(L2[0])
+    else:
+        seq2 = _merge_sorted_binary(L2)
+    try:
+        val2 = next(seq2)
+    except StopIteration:
+        yield from seq1
+        return
+    for val1 in seq1:
+        if val2 < val1:
+            yield val2
+            for val2 in seq2:
+                if val2 < val1:
+                    yield val2
+                else:
+                    yield val1
+                    break
+            else:
+                break
+        else:
+            yield val1
+    else:
+        yield val2
+        yield from seq2
+        return
+    yield val1
+    yield from seq1
+
+def _merge_sorted_binary_key(seqs, key):
+    mid = len(seqs) // 2
+    L1 = seqs[:mid]
+    if len(L1) == 1:
+        seq1 = iter(L1[0])
+    else:
+        seq1 = _merge_sorted_binary_key(L1, key)
+    L2 = seqs[mid:]
+    if len(L2) == 1:
+        seq2 = iter(L2[0])
+    else:
+        seq2 = _merge_sorted_binary_key(L2, key)
+    try:
+        val2 = next(seq2)
+    except StopIteration:
+        yield from seq1
+        return
+    key2 = key(val2)
+    for val1 in seq1:
+        key1 = key(val1)
+        if key2 < key1:
+            yield val2
+            for val2 in seq2:
+                key2 = key(val2)
+                if key2 < key1:
+                    yield val2
+                else:
+                    yield val1
+                    break
+            else:
+                break
+        else:
+            yield val1
+    else:
+        yield val2
+        yield from seq2
+        return
+    yield val1
+    yield from seq1
+
+def interleave(seqs):
+    iters = itertools.cycle(map(iter, seqs))
+    while True:
+        try:
+            for itr in iters:
+                yield next(itr)
+            return
+        except StopIteration:
+            predicate = partial(operator.is_not, itr)
+            iters = itertools.cycle(itertools.takewhile(predicate, iters))
+
+def unique(seq, key=None):
+    seen = set()
+    seen_add = seen.add
+    if key is None:
+        for item in seq:
+            if item not in seen:
+                seen_add(item)
+                yield item
+    else:
+        for item in seq:
+            val = key(item)
+            if val not in seen:
+                seen_add(val)
+                yield item
+
+def isiterable(x):
+    try:
+        iter(x)
+        return True
+    except TypeError:
+        return False
+
+def isdistinct(seq):
+    if iter(seq) is seq:
+        seen = set()
+        seen_add = seen.add
+        for item in seq:
+            if item in seen:
+                return False
+            seen_add(item)
+        return True
+    else:
+        return len(seq) == len(set(seq))
+
+def take(n, seq):
+    return itertools.islice(seq, n)
+
+def tail(n, seq):
+    try:
+        return seq[-n:]
+    except (TypeError, KeyError):
+        return tuple(collections.deque(seq, n))
+
+def drop(n, seq):
+    return itertools.islice(seq, n, None)
+
+def take_nth(n, seq):
+    return itertools.islice(seq, 0, None, n)
+
+def first(seq):
+    return next(iter(seq))
+
+def second(seq):
+    seq = iter(seq)
+    next(seq)
+    return next(seq)
+
+def nth(n, seq):
+    if isinstance(seq, (tuple, list, Sequence)):
+        return seq[n]
+    else:
+        return next(itertools.islice(seq, n, None))
+
+def last(seq):
+    return tail(1, seq)[0]
+rest = partial(drop, 1)
+
+def _get(ind, seq, default):
+    try:
+        return seq[ind]
+    except (KeyError, IndexError):
+        return default
+
+def get(ind, seq, default=no_default):
+    try:
+        return seq[ind]
+    except TypeError:
+        if isinstance(ind, list):
+            if default == no_default:
+                if len(ind) > 1:
+                    return operator.itemgetter(*ind)(seq)
+                elif ind:
+                    return (seq[ind[0]],)
+                else:
+                    return ()
+            else:
+                return tuple((_get(i, seq, default) for i in ind))
+        elif default != no_default:
+            return default
+        else:
+            raise
+    except (KeyError, IndexError):
+        if default == no_default:
+            raise
+        else:
+            return default
+
+def concat(seqs):
+    return itertools.chain.from_iterable(seqs)
+
+def concatv(*seqs):
+    return concat(seqs)
+
+def mapcat(func, seqs):
+    return concat(map(func, seqs))
+
+def cons(el, seq):
+    return itertools.chain([el], seq)
+
+def interpose(el, seq):
+    inposed = concat(zip(itertools.repeat(el), seq))
+    try:
+        next(inposed)
+    except StopIteration:
+        return iter([])
+    return inposed
+
+def frequencies(seq):
+    d = collections.defaultdict(int)
+    for item in seq:
+        d[item] += 1
+    return dict(d)
+
+def reduceby(key, binop, seq, init=no_default):
+    is_no_default = init == no_default
+    if not is_no_default and (not callable(init)):
+        _init = init
+        init = lambda: _init
+    if not callable(key):
+        key = getter(key)
+    d = {}
+    for item in seq:
+        k = key(item)
+        if k not in d:
+            if is_no_default:
+                d[k] = item
+                continue
+            else:
+                d[k] = init()
+        d[k] = binop(d[k], item)
+    return d
+
+def iterate(func, x):
+    while True:
+        yield x
+        x = func(x)
+
+def sliding_window(n, seq):
+    return zip(*(collections.deque(itertools.islice(it, i), 0) or it for i, it in enumerate(itertools.tee(seq, n))))
+no_pad = '__no__pad__'
+
+def partition(n, seq, pad=no_pad):
+    args = [iter(seq)] * n
+    if pad is no_pad:
+        return zip(*args)
+    else:
+        return zip_longest(*args, fillvalue=pad)
+
+def partition_all(n, seq):
+    args = [iter(seq)] * n
+    it = zip_longest(*args, fillvalue=no_pad)
+    try:
+        prev = next(it)
+    except StopIteration:
+        return
+    for item in it:
+        yield prev
+        prev = item
+    if prev[-1] is no_pad:
+        try:
+            end = len(seq) % n
+            if prev[end - 1] is no_pad or prev[end] is not no_pad:
+                raise LookupError('The sequence passed to `parition_all` has invalid length')
+            yield prev[:end]
+        except TypeError:
+            lo, hi = (0, n)
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if prev[mid] is no_pad:
+                    hi = mid
+                else:
+                    lo = mid + 1
+            yield prev[:lo]
+    else:
+        yield prev
+
+def count(seq):
+    if hasattr(seq, '__len__'):
+        return len(seq)
+    return sum((1 for i in seq))
+
+def pluck(ind, seqs, default=no_default):
+    if default == no_default:
+        get = getter(ind)
+        return map(get, seqs)
+    elif isinstance(ind, list):
+        return (tuple((_get(item, seq, default) for item in ind)) for seq in seqs)
+    return (_get(ind, seq, default) for seq in seqs)
+
+def getter(index):
+    if isinstance(index, list):
+        if len(index) == 1:
+            index = index[0]
+            return lambda x: (x[index],)
+        elif index:
+            return operator.itemgetter(*index)
+        else:
+            return lambda x: ()
+    else:
+        return operator.itemgetter(index)
+
+def join(leftkey, leftseq, rightkey, rightseq, left_default=no_default, right_default=no_default):
+    if not callable(leftkey):
+        leftkey = getter(leftkey)
+    if not callable(rightkey):
+        rightkey = getter(rightkey)
+    d = groupby(leftkey, leftseq)
+    if left_default == no_default and right_default == no_default:
+        for item in rightseq:
+            key = rightkey(item)
+            if key in d:
+                for left_match in d[key]:
+                    yield (left_match, item)
+    elif left_default != no_default and right_default == no_default:
+        for item in rightseq:
+            key = rightkey(item)
+            if key in d:
+                for left_match in d[key]:
+                    yield (left_match, item)
+            else:
+                yield (left_default, item)
+    elif right_default != no_default:
+        seen_keys = set()
+        seen = seen_keys.add
+        if left_default == no_default:
+            for item in rightseq:
+                key = rightkey(item)
+                seen(key)
+                if key in d:
+                    for left_match in d[key]:
+                        yield (left_match, item)
+        else:
+            for item in rightseq:
+                key = rightkey(item)
+                seen(key)
+                if key in d:
+                    for left_match in d[key]:
+                        yield (left_match, item)
+                else:
+                    yield (left_default, item)
+        for key, matches in d.items():
+            if key not in seen_keys:
+                for match in matches:
+                    yield (match, right_default)
+
+def diff(*seqs, **kwargs):
+    N = len(seqs)
+    if N == 1 and isinstance(seqs[0], list):
+        seqs = seqs[0]
+        N = len(seqs)
+    if N < 2:
+        raise TypeError('Too few sequences given (min 2 required)')
+    default = kwargs.get('default', no_default)
+    if default == no_default:
+        iters = zip(*seqs)
+    else:
+        iters = zip_longest(*seqs, fillvalue=default)
+    key = kwargs.get('key', None)
+    if key is None:
+        for items in iters:
+            if items.count(items[0]) != N:
+                yield items
+    else:
+        for items in iters:
+            vals = tuple(map(key, items))
+            if vals.count(vals[0]) != N:
+                yield items
+
+def topk(k, seq, key=None):
+    if key is not None and (not callable(key)):
+        key = getter(key)
+    return tuple(heapq.nlargest(k, seq, key=key))
+
+def peek(seq):
+    iterator = iter(seq)
+    item = next(iterator)
+    return (item, itertools.chain((item,), iterator))
+
+def peekn(n, seq):
+    iterator = iter(seq)
+    peeked = tuple(take(n, iterator))
+    return (peeked, itertools.chain(iter(peeked), iterator))
+
+def random_sample(prob, seq, random_state=None):
+    if not hasattr(random_state, 'random'):
+        from random import Random
+        random_state = Random(random_state)
+    return filter(lambda _: random_state.random() < prob, seq)
+
+import itertools
+from .itertoolz import frequencies, pluck, getter
+__all__ = ('countby', 'partitionby')
+
+def countby(key, seq):
+    if not callable(key):
+        key = getter(key)
+    return frequencies(map(key, seq))
+
+def partitionby(func, seq):
+    return map(tuple, pluck(1, itertools.groupby(seq, key=func)))
+
+def raises(err, lamda):
+    try:
+        lamda()
+        return False
+    except err:
+        return True
+no_default = '__no__default__'
