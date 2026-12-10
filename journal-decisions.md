@@ -169,3 +169,23 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
 - **Ce qui nous a surpris** : deux tâches seulement sont réussies de façon stable (T07 `groupby` + `topk` : 5/5
   à t = 0 ; T12 `reduceby` : 5/5 à t = 0, 0/5 à t = 1,2) ; `toolz.flatten` et `filterfalse`, deux des noms
   « inexistants » de nos questions, sont bien inventés spontanément par le modèle.
+
+## 2026-12-10 · Membre A · Perplexité de SmolLM2-135M sur docstrings, code et français
+- **Contexte** : le RAG donnera au modèle des docstrings anglaises avec des exemples `>>>`, alors que nos
+  questions sont en français. La perplexité mesure à quel point chaque type de texte est « familier » au modèle.
+  Thomas a déjà mesuré que SmolLM2 découpe le français en 34 % de tokens de plus que Qwen3
+  (`resultats/tableaux/tokenisation.md`).
+- **Textes** (`data/ppl/`, préparés par `python scripts/lot2_ppl_textes.py`, sources dans `data/SOURCES.md`) :
+  - docstrings complètes du corpus toolz, prose et exemples `>>>` (12 059 tokens SmolLM2) ;
+  - code source de toolz 1.2.0, sans docstrings ni commentaires (15 129 tokens) ;
+  - Jules Verne, *Le Tour du monde en quatre-vingts jours*, 40 000 premiers caractères (14 582 tokens).
+  La prose seule des docstrings ne fait que 4 571 tokens SmolLM2, sous le minimum de 5 000 : on garde donc les
+  docstrings complètes, qui sont aussi le texte vu par le RAG.
+- **Hypothèse (écrite avant la mesure, validée par A)** : ordre **code < docstrings < français**, avec :
+  1. code Python : perplexité inférieure à 6 ;
+  2. docstrings toolz : perplexité entre 6 et 20 ;
+  3. français : perplexité au moins 3 fois celle des docstrings (SmolLM2 est entraîné presque uniquement en
+     anglais ; un simple ordre serait sans intérêt).
+- **Expérience** : `HuggingFaceTB/SmolLM2-135M`, fenêtres de 512 tokens qui ne se chevauchent pas, 12 fenêtres
+  par catégorie tirées avec la graine 0, soit 511 tokens prédits par fenêtre et 6 132 par catégorie. Commande :
+  `python scripts/lot2_ppl.py` puis `python evaluer.py ppl resultats/ppl.jsonl` (à venir).
