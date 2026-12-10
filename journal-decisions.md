@@ -188,4 +188,33 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
      anglais ; un simple ordre serait sans intérêt).
 - **Expérience** : `HuggingFaceTB/SmolLM2-135M`, fenêtres de 512 tokens qui ne se chevauchent pas, 12 fenêtres
   par catégorie tirées avec la graine 0, soit 511 tokens prédits par fenêtre et 6 132 par catégorie. Commande :
-  `python scripts/lot2_ppl.py` puis `python evaluer.py ppl resultats/ppl.jsonl` (à venir).
+  `python scripts/lot2_ppl.py` puis `python evaluer.py ppl resultats/ppl.jsonl`, au commit `5c7a0fa`. Une
+  première exécution au commit `ca7c42c` a donné exactement les mêmes chiffres ; seul le calcul à la main a
+  changé entre les deux (voir « Ce qui nous a surpris »).
+- **Résultat** (`resultats/ppl.jsonl`, 12 lignes par catégorie ; `evaluer.py ppl`) :
+
+  | catégorie | tokens prédits | NLL moy. (nats/token) | perplexité | min – max sur les 12 fenêtres |
+  |---|---|---|---|---|
+  | code toolz | 6 132 | 1,426 | **4,16** | 2,43 – 7,03 |
+  | docstrings toolz | 6 132 | 1,758 | **5,80** | 3,26 – 13,24 |
+  | français (Verne) | 6 132 | 3,159 | **23,55** | 16,56 – 38,72 |
+
+  - ordre code < docstrings < français → **confirmé** ;
+  - 1. code 4,16 < 6 → **confirmé** ;
+  - 2. docstrings 5,80, prédit entre 6 et 20 → **réfuté de peu** (juste sous la borne basse) ;
+  - 3. français / docstrings = 23,55 / 5,80 = 4,06, prédit au moins 3 → **confirmé**.
+  Les fenêtres du code et des docstrings se recouvrent (une fenêtre de docstrings descend à 3,26, une de code
+  monte à 7,03) ; aucune fenêtre française ne descend sous 16,56.
+- **Décision** :
+  - pour le test vrai / inventé (N5), les noms d'API sont placés dans une ligne de code (`result = toolz.xxx(…)`),
+    le type de texte où SmolLM2 est le plus à l'aise, et non dans une phrase française ;
+  - le calcul à la main du rapport utilise 3 tokens pris dans le texte mesuré, avec leur contexte
+    (`resultats/tableaux/ppl_main.md`).
+- **Ce qui nous a surpris** :
+  - les docstrings sont presque aussi prévisibles que le code. Explication probable, non mesurée : les exemples
+    `>>>` sont du code répétitif (`>>> list(partition(2, [1, 2, 3, 4]))`) ;
+  - le poids du contexte. Sur les 3 tokens ` sequence`, ` into`, ` tuples` de « Partition sequence into tuples of
+    length n », la perplexité vaut 6 735 pour la phrase seule, et 113 avec les 255 tokens qui la précèdent dans la
+    doc. Le premier calcul à la main, fait sur la phrase seule, n'était pas comparable aux 5,80 de la catégorie : il
+    a été remplacé (commit `5c7a0fa`). Même avec contexte, le début d'une docstring reste bien moins prévisible
+    que la moyenne de la catégorie.
