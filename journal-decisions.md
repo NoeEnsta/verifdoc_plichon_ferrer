@@ -463,6 +463,49 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
   appels d'outils sont invalides, on durcit les schémas et on renvoie les erreurs au modèle, et c'est noté
   ici.
 - **Expérience** : `python scripts/lot5_taches.py`, puis
-  `python evaluer.py taches data/taches.jsonl resultats/taches.jsonl --rejouer --k 5`.
-- **Résultat** : à venir.
-- **Décision** : à venir.
+  `python evaluer.py taches data/taches.jsonl resultats/taches.jsonl --rejouer --k 5`. Hypothèse commitée
+  dans `14c5a5c`.
+
+  L'essai sur 5 tâches (T01, T05, T09, T12, T14 ; effacé ensuite) a imposé 3 changements à la boucle,
+  committés dans `b92d3a1` avant la mesure :
+  - le modèle répondait sans jamais appeler d'outil : la boucle lui demande une fois de vérifier les
+    signatures et de tester son code ;
+  - une étape a tourné plus de 10 min : la sortie est limitée à 1 500 tokens par étape ;
+  - un texte du type « je vais corriger… », sans outil ni code, était pris pour la réponse finale : la
+    boucle relance au plus 2 fois.
+
+  Après ces changements : 12 appels d'outils, dont 0 invalide (seuil de 30 %), donc **pas de plan B**. La
+  mesure complète s'est arrêtée une fois (essai 88 sur 225, erreur d'Ollama non conservée). Elle a repris
+  sans refaire les essais faits, avec 3 tentatives par appel ; aucune n'a servi.
+- **Résultat** (configs `seul`, `rag_un_coup`, `agent` de `resultats/taches.jsonl` ; rejeu : 0 désaccord ;
+  75 trajectoires dans `resultats/trajectoires/`) :
+
+  | config | pass@1 | pass@5 | pass^5 | étapes moy. | latence médiane |
+  |---|---|---|---|---|---|
+  | seul | 0,147 | 0,333 | 0,067 | 1 | 0,70 s |
+  | rag_un_coup | 0,320 | 0,400 | 0,267 | 1 | 1,07 s |
+  | agent | **0,387** | **0,600** | 0,200 | 4,1 | 6,0 s (p95 13,0 s) |
+
+  1. L'agent ne gagne que 6,7 points de pass@1 sur `rag_un_coup` (prédit ≥ 15) → **réfuté**.
+  2. Son pass^5 (0,200) est 18,7 points sous son pass@1 (prédit plus de 20) → **réfuté de justesse**.
+
+  Usage des outils (160 appels, 0 invalide) : `signature` 104 fois (dont 39 sur un nom qui n'existe pas,
+  souvent la fonction à écrire elle-même), `executer_python` 50 fois, `lister_membres` 6 fois,
+  `rechercher` **jamais**. Les 75 essais commencent tous par une réponse sans outil, et le rappel de test
+  sert à chaque fois ; 18 relances. Réussites par tâche (sur 5, seul / rag_un_coup / agent) : l'agent
+  gagne T03 (0/0/5), T04 (0/0/3), T08 (0/0/3) et T14 (1/0/3) ; le RAG en un coup gagne T05 (0/5/1),
+  T06 (1/5/0), T09 (0/5/3) et T11 (0/5/1). T01, T10, T13 et T15 ne sont jamais réussies.
+- **Décision** (proposée, à valider par B) : l'agent est la configuration retenue pour les tâches de code
+  (meilleurs pass@1 et pass@5), et c'est lui qu'on attaque au lot 6. Coût : 6 s par tâche au lieu de 1 s.
+  Comme il n'appelle jamais `rechercher`, la piste d'amélioration est de lui donner d'office les
+  10 passages du RAG dans le premier message, pour combiner les deux configurations, qui réussissent des
+  tâches différentes. Cette piste n'est pas mesurée faute de temps, et elle ira dans la recommandation.
+- **Ce qui nous a surpris** :
+  - Le modèle n'utilise pas la doc quand on la lui laisse chercher. Il préfère `signature`, sur des noms
+    qu'il connaît déjà ou qu'il invente.
+  - L'agent et le RAG en un coup réussissent des tâches presque disjointes. L'exécution aide quand le
+    modèle connaît la bonne fonction mais se trompe d'usage (T03, T14) ; la doc aide quand il ne connaît
+    pas la fonction (T05, T11).
+  - `seul` refait ici le protocole de `seul_t0.4` (même modèle, même prompt, mêmes graines), mais
+    obtient 11 réussites au lieu de 9 : à graine fixée, Ollama n'est pas reproductible d'une série à
+    l'autre.

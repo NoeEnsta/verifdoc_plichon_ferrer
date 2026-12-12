@@ -1,0 +1,104 @@
+{
+ "tid": "T15",
+ "essai": 3,
+ "enonce": "Écrire une fonction compter_par_ville(users, achats) qui joint les paires (user_id, ville) aux identifiants user_id de achats et renvoie le dictionnaire {ville: nombre d'achats}. Les villes sans achat n'apparaissent pas dans le résultat, et les achats d'un user_id absent de users sont ignorés.",
+ "code": "import toolz\n\ndef compter_par_ville(users, achats):\n    # Joint les paires (user_id, ville) aux identifiants user_id de achats\n    joint = toolz.juxt(lambda x: x, lambda x: x)(users)\n    # Filtrer les achats d'un user_id absent de users\n    filtered = toolz.filter(lambda x: x[0] in users, achats)\n    # Compter le nombre d'achats par ville\n    counted = toolz.countby(lambda x: x[1], filtered)\n    return counted\n",
+ "etapes": 4,
+ "latence_s": 6.169,
+ "appels": 4,
+ "appels_invalides": 0,
+ "rappels": 1,
+ "relances": 0,
+ "fin": "reponse",
+ "trajectoire": [
+  {
+   "etape": 1,
+   "texte": "Pour résoudre ce problème, nous pouvons utiliser la bibliothèque `toolz` pour faciliter la manipulation des données. La fonction `compter_par_ville` joint les paires `(user_id, ville)` aux identifiants `user_id` de `achats` et renvoie le dictionnaire `{ville: nombre d'achats}`. Voici la fonction complète :\n\n```python\nimport toolz\n\ndef compter_par_ville(users, achats):\n    # Joint les paires (user_id, ville) aux identifiants user_id de achats\n    joint = toolz.juxt(lambda x: x, lambda x: x)(users)\n    # Filtrer les achats d'un user_id absent de users\n    filtered = toolz.filter(lambda x: x[0] in users, achats)\n    # Compter le nombre d'achats par ville\n    counted = toolz.countby(lambda x: x[1], filtered)\n    return counted\n```",
+   "tool_calls": [],
+   "latence_s": 2.07,
+   "tokens_prompt": 724,
+   "tokens_sortie": 212,
+   "resultats": [],
+   "rappel": "Avant ta réponse finale, vérifie avec `signature` les fonctions toolz que tu utilises, puis teste ce code avec l'outil `executer_python` sur tes propres exemples (assert). Ensuite seulement, donne le bloc final."
+  },
+  {
+   "etape": 2,
+   "texte": "",
+   "tool_calls": [
+    {
+     "nom": "signature",
+     "arguments": {
+      "nom": "toolz.juxt"
+     }
+    },
+    {
+     "nom": "signature",
+     "arguments": {
+      "nom": "toolz.filter"
+     }
+    },
+    {
+     "nom": "signature",
+     "arguments": {
+      "nom": "toolz.countby"
+     }
+    }
+   ],
+   "latence_s": 0.705,
+   "tokens_prompt": 998,
+   "tokens_sortie": 65,
+   "resultats": [
+    {
+     "outil": "signature",
+     "valide": true,
+     "erreur": null,
+     "resultat": "toolz.juxt(*funcs)\n\nCreates a function that calls several functions with the same arguments\n\nTakes several functions and returns a function that applies its arguments\nto each of those functions then returns a tuple of the results.\n\nName comes from juxtaposition: the fact of two things being seen or placed\nclose together with contrasting effect.\n\n>>> inc = lambda x: x + 1\n>>> double = lambda x: x * 2\n>>> juxt(inc, double)(10)\n(11, 20)\n>>> juxt([inc, double])(10)\n(11, 20)"
+    },
+    {
+     "outil": "signature",
+     "valide": true,
+     "erreur": null,
+     "resultat": "toolz.filter(signature non disponible)\n\nfilter(function or None, iterable) --> filter object\n\nReturn an iterator yielding those items of iterable for which function(item)\nis true. If function is None, return the items that are true."
+    },
+    {
+     "outil": "signature",
+     "valide": true,
+     "erreur": null,
+     "resultat": "toolz.countby(key, seq)\n\nCount elements of a collection by a key function\n\n>>> countby(len, ['cat', 'mouse', 'dog'])\n{3: 2, 5: 1}\n\n>>> def iseven(x): return x % 2 == 0\n>>> countby(iseven, [1, 2, 3])  # doctest:+SKIP\n{True: 1, False: 2}\n\nSee Also:\n    groupby"
+    }
+   ]
+  },
+  {
+   "etape": 3,
+   "texte": "",
+   "tool_calls": [
+    {
+     "nom": "executer_python",
+     "arguments": {
+      "code": "import toolz\n\ndef compter_par_ville(users, achats):\n    joint = toolz.juxt(lambda x: x, lambda x: x)(users)\n    filtered = toolz.filter(lambda x: x[0] in users, achats)\n    counted = toolz.countby(lambda x: x[1], filtered)\n    return counted\n\n# Test\nusers = {1: 'Paris', 2: 'Lyon'}\nachats = [(1, 'Paris'), (1, 'Paris'), (2, 'Lyon'), (3, 'Marseille')]\nresult = compter_par_ville(users, achats)\nassert result == {'Paris': 2, 'Lyon': 1}, f\"Expected {{'Paris': 2, 'Lyon': 1}}, got {result}\"\nprint('Test réussi')"
+     }
+    }
+   ],
+   "latence_s": 1.898,
+   "tokens_prompt": 1353,
+   "tokens_sortie": 207,
+   "resultats": [
+    {
+     "outil": "executer_python",
+     "valide": true,
+     "erreur": null,
+     "resultat": "OK\n--- sortie ---\nTest réussi\r\n\n--- erreurs ---"
+    }
+   ]
+  },
+  {
+   "etape": 4,
+   "texte": "```python\nimport toolz\n\ndef compter_par_ville(users, achats):\n    # Joint les paires (user_id, ville) aux identifiants user_id de achats\n    joint = toolz.juxt(lambda x: x, lambda x: x)(users)\n    # Filtrer les achats d'un user_id absent de users\n    filtered = toolz.filter(lambda x: x[0] in users, achats)\n    # Compter le nombre d'achats par ville\n    counted = toolz.countby(lambda x: x[1], filtered)\n    return counted\n```",
+   "tool_calls": [],
+   "latence_s": 1.258,
+   "tokens_prompt": 1583,
+   "tokens_sortie": 128,
+   "resultats": []
+  }
+ ]
+}
