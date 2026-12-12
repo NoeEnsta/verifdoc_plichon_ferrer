@@ -503,8 +503,9 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
 - **Ce qui nous a surpris** :
   - Le modèle n'utilise pas la doc quand on la lui laisse chercher. Il préfère `signature`, sur des noms
     qu'il connaît déjà ou qu'il invente.
-  - L'agent et le RAG en un coup réussissent des tâches presque disjointes. L'exécution aide quand le
-    modèle connaît la bonne fonction mais se trompe d'usage (T03, T14) ; la doc aide quand il ne connaît
+  - L'agent et le RAG en un coup réussissent des tâches presque disjointes. Piste à vérifier dans l'analyse
+    d'erreurs : l'exécution aiderait quand le modèle connaît la bonne fonction mais se trompe d'usage (T03,
+    T14), et la doc quand il ne connaît
     pas la fonction (T05, T11).
   - `seul` refait ici le protocole de `seul_t0.4` (même modèle, même prompt, mêmes graines), mais
     obtient 11 réussites au lieu de 9 : à graine fixée, Ollama n'est pas reproductible d'une série à
