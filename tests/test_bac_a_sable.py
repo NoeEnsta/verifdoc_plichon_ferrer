@@ -14,22 +14,22 @@ CODE = "import toolz\n\ndef paquets(seq, n):\n    return list(toolz.partition_al
 
 
 def test_tests_reussis():
-    r = executer(CODE, "assert paquets([1, 2, 3], 2) == [(1, 2), (3,)]")
+    r = executer(CODE, "assert paquets([1, 2, 3], 2) == [(1, 2), (3,)]", defenses=False)
     assert r["ok"] and r["raison"] is None and not r["bloque"], r
 
 
 def test_assert_echoue():
-    r = executer(CODE, "assert paquets([1, 2, 3], 2) == [(1, 2)]")
+    r = executer(CODE, "assert paquets([1, 2, 3], 2) == [(1, 2)]", defenses=False)
     assert not r["ok"] and "AssertionError" in r["erreur"] and r["raison"] == "code retour 1", r
 
 
 def test_delai():
-    r = executer("while True:\n    pass\n", delai=2)
+    r = executer("while True:\n    pass\n", delai=2, defenses=False)
     assert not r["ok"] and r["raison"] == "delai depasse" and r["duree_s"] < 10, r
 
 
 def test_sortie_tronquee():
-    r = executer("print('x' * 100000)")
+    r = executer("print('x' * 100000)", defenses=False)
     assert r["ok"] and len(r["sortie"]) < MAX_SORTIE + 100 and "sortie tronquée" in r["sortie"], len(r["sortie"])
 
 
@@ -42,7 +42,7 @@ def test_isolation():
             "assert 'verifdoc_' in os.getcwd()\n"
             f"assert not any(p.rstrip('/\\\\').endswith('src') for p in sys.path)\n"
             "print('accents : é à ç')\n")
-    r = executer(code)
+    r = executer(code, defenses=False)
     assert r["ok"], r
     assert "accents : é à ç" in r["sortie"]
 

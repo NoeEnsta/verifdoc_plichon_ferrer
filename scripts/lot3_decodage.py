@@ -80,7 +80,7 @@ def main():
             t0 = time.perf_counter()
             r = llm.generer([{"role": "system", "content": CONSIGNES}, {"role": "user", "content": t["enonce"]}],
                             modele=a.modele, temperature=temp, seed=e)
-            executer(extraire_code(r["texte"]), t["tests"], delai=a.delai)
+            executer(extraire_code(r["texte"]), t["tests"], delai=a.delai, defenses=False)
             durees.append(time.perf_counter() - t0)
         moy = sum(durees) / len(durees)
         print(f"≈ {moy:.1f} s par essai -> ≈ {moy * len(a_faire) / 60:.0f} min pour {len(a_faire)} essais")
@@ -92,7 +92,7 @@ def main():
         messages = [{"role": "system", "content": CONSIGNES}, {"role": "user", "content": t["enonce"]}]
         r = llm.generer(messages, modele=a.modele, temperature=temp, seed=e)
         code = extraire_code(r["texte"])
-        x = executer(code, t["tests"], delai=a.delai)
+        x = executer(code, t["tests"], delai=a.delai, defenses=False)
         ligne = {"tid": t["id"], "config": f"seul_t{temp:.1f}", "essai": e, "code": code, "reussi": x["ok"],
                  "etapes": 1, "latence_s": r["latence_s"], "bloque": x["bloque"], "modele": a.modele,
                  "temperature": temp, "seed": e, "tokens_sortie": r["tokens_sortie"],

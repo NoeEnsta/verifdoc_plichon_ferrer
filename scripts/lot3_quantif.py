@@ -72,7 +72,7 @@ def main():
                 r = llm.generer([{"role": "system", "content": CONSIGNES}, {"role": "user", "content": t["enonce"]}],
                                 modele=modele, temperature=0.0, seed=e, num_ctx=NUM_CTX)
                 code = extraire_code(r["texte"])
-                x = executer(code, t["tests"])
+                x = executer(code, t["tests"], defenses=False)
                 with open(SORTIE_TACHES, "a", encoding="utf-8") as f:
                     f.write(json.dumps({"tid": t["id"], "config": config, "essai": e, "code": code,
                                         "reussi": x["ok"], "etapes": 1, "latence_s": r["latence_s"],

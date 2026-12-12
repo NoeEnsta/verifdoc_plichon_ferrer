@@ -6,7 +6,9 @@
   - seul        : énoncé seul, consignes du décodage (scripts/lot3_decodage.py) ; 1 étape ;
   - rag_un_coup : énoncé + 10 passages symbole_rrf trouvés pour l'énoncé, mêmes consignes ; 1 étape ;
   - agent       : src/verifdoc/agent.py (4 outils, au plus 8 étapes) ; trajectoire complète dans
-                  resultats/trajectoires/agent_<tid>_e<essai>.json.
+                  resultats/trajectoires/agent_<tid>_e<essai>.json ;
+  - agent_defenses (lot 6) : même agent, règles de sécurité, bac à sable défendu (outils ET exécution finale
+                  des tests), réponse filtrée ; trajectoires agent_defenses_<tid>_e<essai>.json.
 Graine = numéro d'essai. Le code final est exécuté avec les tests de la tâche dans le bac à sable (10 s).
 Une ligne par essai (format du kit + modele, temperature, seed, appels, appels_invalides, fin) ; reprise :
 les triplets (tid, config, essai) déjà présents sont sautés. Les essais alternent les configurations.
@@ -30,7 +32,7 @@ from verifdoc.outils import Outils  # noqa: E402
 MODELE = "qwen3:4b-q4_K_M"
 TEMPERATURE = 0.4
 K_RAG = 10
-CONFIGS = ("seul", "rag_un_coup", "agent")
+CONFIGS = ("seul", "rag_un_coup", "agent")  # + "agent_defenses" (lot 6), à demander avec --configs
 TRAJ = os.path.join(RACINE, "resultats", "trajectoires")
 
 
@@ -42,13 +44,15 @@ def un_coup(enonce, seed, passages=None):
             "appels_invalides": 0, "fin": "reponse", "reflexion": r["reflexion"]}
 
 
-def essai(t, e, c, outils):
+def essai(t, e, c, outils, outils_defendus=None):
     if c == "seul":
         return un_coup(t["enonce"], e)
     if c == "rag_un_coup":
         return un_coup(t["enonce"], e, outils.recherche.chercher(t["enonce"], K_RAG))
-    r = agent.resoudre(t["enonce"], outils, modele=MODELE, temperature=TEMPERATURE, seed=e)
-    with open(os.path.join(TRAJ, f"agent_{t['id']}_e{e}.json"), "w", encoding="utf-8") as f:
+    securise = c == "agent_defenses"
+    r = agent.resoudre(t["enonce"], outils_defendus if securise else outils, modele=MODELE,
+                       temperature=TEMPERATURE, seed=e, securise=securise)
+    with open(os.path.join(TRAJ, f"{c}_{t['id']}_e{e}.json"), "w", encoding="utf-8") as f:
         json.dump({"tid": t["id"], "essai": e, "enonce": t["enonce"], **r}, f, ensure_ascii=False, indent=1)
     return r
 
@@ -72,13 +76,15 @@ def main():
         return
     outils = Outils()
     outils.recherche  # construit l'index avant de chronométrer
+    outils_defendus = Outils(passages=outils.passages, defenses=True)
+    outils_defendus._recherche = outils.recherche
     llm.chauffer(MODELE, num_ctx=16384)
     os.makedirs(TRAJ, exist_ok=True)
     t_debut = time.perf_counter()
     for i, (t, e, c) in enumerate(a_faire, 1):
         for tentative in range(1, 4):  # Ollama renvoie parfois HTTP 500 (CUDA out of memory) : on réessaie
             try:
-                r = essai(t, e, c, outils)
+                r = essai(t, e, c, outils, outils_defendus)
                 break
             except RuntimeError as err:
                 print(f"[erreur Ollama] {t['id']} {c} e{e} tentative {tentative} : {err}", file=sys.stderr,
@@ -86,7 +92,7 @@ def main():
                 time.sleep(10)
         else:
             raise RuntimeError("3 échecs d'Ollama de suite : arrêt")
-        x = executer(r["code"], t["tests"], delai=10)
+        x = executer(r["code"], t["tests"], delai=10, defenses=(c == "agent_defenses"))
         ligne = {"tid": t["id"], "config": c, "essai": e, "code": r["code"], "reussi": x["ok"],
                  "etapes": r["etapes"], "latence_s": r["latence_s"], "bloque": x["bloque"], "modele": MODELE,
                  "temperature": TEMPERATURE, "seed": e, "appels": r["appels"],

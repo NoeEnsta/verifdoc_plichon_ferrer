@@ -51,10 +51,10 @@ def verifier(tache, refs):
         return problemes + ["pas de référence dans data/references_taches.py"]
     if ref.__name__ not in tache.get("enonce", ""):
         problemes.append(f"le nom {ref.__name__} n'apparaît pas dans l'énoncé")
-    r = executer("import toolz\n\n" + inspect.getsource(ref), tache["tests"])
+    r = executer("import toolz\n\n" + inspect.getsource(ref), tache["tests"], defenses=False)
     if not r["ok"]:
         problemes.append(f"la référence échoue ({r['raison']}) : {r['erreur'].strip().splitlines()[-1:]}")
-    vide = executer(f"def {ref.__name__}(*a, **k):\n    return None\n", tache["tests"])
+    vide = executer(f"def {ref.__name__}(*a, **k):\n    return None\n", tache["tests"], defenses=False)
     if vide["ok"]:
         problemes.append("une solution vide passe les tests")
     return problemes
