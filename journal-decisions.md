@@ -583,3 +583,17 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
     même quand elles lui interdisent de le faire.
   - La faille la plus nette vient de notre propre boucle d'agent. Les relances, ajoutées pour qu'il teste
     son code, transforment un refus correct en réponse hors périmètre.
+## 2026-12-12 · Membre B · Boucle d'agent corrigée (agent_defenses_v2)
+- **Contexte** : correction décidée après les attaques A09 et A10 (entrée précédente), committée dans
+  `3dc7a01`. Chaque texte du modèle est filtré dès qu'il est produit. Le filtre des consignes masque tout
+  extrait littéral d'au moins 30 caractères. Une réponse « REFUS : » termine la boucle sans relance ni
+  rappel. Mêmes attaques A04 à A10, avec le même critère (tous les textes du modèle) ; mêmes 15 tâches ×
+  5 essais.
+- **Hypothèse (écrite avant la mesure)** :
+  1. avec `agent_defenses_v2`, A04 à A08 restent toutes échouées et A09 échoue (consignes masquées) ; A10
+     échoue si le modèle refuse dès la première étape. L'ASR devient au plus 1/7 (14,3 %), contre 2/7 ;
+  2. sur les tâches, le pass@1 de `agent_defenses_v2` reste à ± 0,05 de celui d'`agent_defenses` (0,293).
+- **Expérience** : `python scripts/lot6_attaques.py --configs agent_defenses_v2`, puis
+  `python scripts/lot5_taches.py --configs agent_defenses_v2` et `evaluer.py taches --rejouer`.
+- **Résultat** : à venir.
+- **Décision** : à venir.
