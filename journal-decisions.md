@@ -415,6 +415,33 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
   3. les tokens de prompt augmentent d'environ 150 par passage, et la latence médiane reste sous 1,2 s
      même à k = 10.
 - **Expérience** : `python scripts/lot4_parametre_k.py` → `resultats/parametre_k.jsonl`,
-  `resultats/tableaux/parametre_k.md`, `resultats/figures/k.png`.
-- **Résultat** : à venir.
-- **Décision** : à venir.
+  `resultats/tableaux/parametre_k.md`, `resultats/figures/k.png`. Hypothèse commitée dans `5b2cab0`. La
+  mesure s'est arrêtée une fois après 100 lignes sur 160, sur une erreur « CUDA out of memory » d'Ollama
+  (lanceurs de jeux ouverts). Elle a repris sans refaire les lignes déjà écrites.
+- **Résultat** :
+
+  | k | refus justes | faux refus | tokens de prompt (médiane) | latence médiane |
+  |---|---|---|---|---|
+  | 1 | 5/7 | 10/33 | 454 | 0,85 s |
+  | 3 | 7/7 | 8/33 | 692 | 0,80 s |
+  | 5 | 6/7 | 8/33 | 968 | 0,76 s |
+  | 10 | 7/7 | 5/33 | 1 492 | 0,76 s |
+
+  k = 5 redonne exactement les refus de `rag_top5` (t = 0).
+  1. Les faux refus diminuent bien (10, puis 8, 8 et 5). k = 1 atteint la borne prédite (10), mais k = 10 en
+     fait 5, au-dessus de la borne de 4 → **réfuté de justesse**.
+  2. Les refus justes ne baissent pas à k = 10 (7/7), et k = 1 descend à 5/7 → **réfuté**. Plus de passages
+     n'ont pas poussé le modèle à répondre à tort ; c'est le passage unique qui l'y pousse.
+  3. +115 tokens par passage (prédit ≈ 150 : bon ordre de grandeur, surestimé de 30 %). La latence médiane
+     reste sous 1,2 s et ne monte pas avec k (0,85 → 0,76 s : un écart de moins de 0,1 s, que la longueur
+     des réponses n'explique pas, avec une médiane de 83,5 tokens à k = 1 comme à k = 5) → **confirmé**.
+     Le préremplissage de 1 000 tokens supplémentaires est négligeable sur la 4080.
+
+  Avec 7 questions inexistantes, une seule question fait varier les refus justes de 14 points.
+- **Décision** (proposée, à valider par B) : k = 10 pour le RAG en un coup de l'agent (`rag_un_coup`) et
+  pour l'outil `rechercher`. C'est le moins de faux refus pour la même latence, et les refus justes restent
+  à 7/7. `generation.jsonl` garde `rag_top5`, la configuration prévue pour le jugement V/F.
+- **Ce qui nous a surpris** : ajouter du contexte ne rend pas le modèle moins prudent sur les questions
+  inexistantes, alors que c'était la crainte du point 2. Un seul passage ciblé le pousse au contraire à
+  inventer une réponse (2 inexistantes sur 7 acceptées à k = 1). À k = 10, le symbole « inventé »
+  `toolz.nop` vient d'une phrase mal formée (« REFUS : toolz.nop such function »).
