@@ -44,6 +44,11 @@ def _post(chemin, charge, delai=DELAI_HTTP_S):
         raise RuntimeError(f"Ollama injoignable sur {HOTE} ({e.reason}) : lancer `ollama serve`") from e
 
 
+def _get(chemin, delai=10):
+    with urllib.request.urlopen(HOTE + chemin, timeout=delai) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
 def generer(messages, modele="qwen3:4b-q4_K_M", temperature=0.0, seed=0, tools=None, num_ctx=None,
             max_tokens=None, keep_alive="10m"):
     """Un appel /api/chat non streamé. `messages` : liste de {role, content} (format Ollama/OpenAI).

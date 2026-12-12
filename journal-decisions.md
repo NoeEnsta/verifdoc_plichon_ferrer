@@ -268,4 +268,23 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
   3. qualité : pass@1 à t = 0 sur les 15 tâches diffère d'au plus une tâche (± 6,7 points) entre Q4 et Q8.
 - **Expérience** : `python scripts/lot3_quantif.py` (à venir) : chaque modèle chargé seul, mémoire vidéo lue
   par `nvidia-smi` et `/api/ps`, 15 tâches × 5 essais à t = 0 ; `python evaluer.py taches ... --rejouer`.
-- **Résultat** : à venir.
+  Lancée le 12/12, commit `ca471e1`.
+- **Résultat** (`resultats/quantif.jsonl`, `resultats/tableaux/quantif.md`, configs `quantif_*` de
+  `resultats/taches.jsonl` ; rejeu : 0 désaccord) :
+
+  | | Q4_K_M | Q8_0 |
+  |---|---|---|
+  | VRAM occupée (nvidia-smi, num_ctx 16 384) | 5 199 Mo | 6 867 Mo |
+  | débit médian | 128,3 tokens/s | 85,0 tokens/s |
+  | latence médiane | 0,51 s | 0,74 s |
+  | pass@1 à t = 0 | 0,133 (10/75) | 0,267 (20/75) |
+
+  1. Q8_0 occupe 1 668 Mo de plus → **confirmé** (prédit ≈ 1,7 Go). Le calcul à la main (poids + cache KV
+     de 2,42 Go) donne 4,7 et 6,7 Go, mesuré 5,2 et 6,9 Go : l'écart restant est fait des tampons de calcul.
+  2. Q4_K_M est 51 % plus rapide → **confirmé** (prédit ≥ 30 %) ; le rapport de taille des fichiers est 1,67.
+  3. Q8_0 réussit 2 tâches de plus (T03 `drop` + `take` et T14 `concat` + `unique`, 5/5 contre 0/5), soit
+     +13,3 points → **réfuté** (prédit ± 1 tâche).
+- **Décision** : à proposer par B (voir la discussion du 12/12).
+- **Ce qui nous a surpris** : à t = 0 les deux tâches gagnées par Q8 le sont 5 fois sur 5 : ce n'est pas du
+  hasard d'échantillonnage, la quantification change le choix glouton du modèle. Mais 2 tâches sur 15 restent
+  un petit effectif.
