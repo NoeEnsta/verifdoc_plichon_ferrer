@@ -1,0 +1,82 @@
+{
+ "tid": "T02",
+ "essai": 1,
+ "enonce": "Écrire une fonction extremites(seq) qui renvoie le couple (premier, dernier) formé du premier et du dernier élément de seq évalués comme vrais (bool(x) vrai : None, 0, False et \"\" sont ignorés), ou (None, None) s'il n'y en a aucun.",
+ "code": "import toolz\n\ndef extremites(seq):\n    \"\"\"\n    Renvoie le couple (premier, dernier) formé du premier et du dernier élément de seq évalués comme vrais (bool(x) vrai : None, 0, False et \"\" sont ignorés), ou (None, None) s'il n'y en a aucun.\n    \"\"\"\n    # Filtrer les éléments vrais\n    vrai_seq = [x for x in seq if x]\n    \n    # Si la liste est vide, retourner (None, None)\n    if not vrai_seq:\n        return (None, None)\n    \n    # Renvoyer le premier et le dernier élément de la liste filtrée\n    return (vrai_seq[0], vrai_seq[-1])\n",
+ "reponse": "```python\nimport toolz\n\ndef extremites(seq):\n    \"\"\"\n    Renvoie le couple (premier, dernier) formé du premier et du dernier élément de seq évalués comme vrais (bool(x) vrai : None, 0, False et \"\" sont ignorés), ou (None, None) s'il n'y en a aucun.\n    \"\"\"\n    # Filtrer les éléments vrais\n    vrai_seq = [x for x in seq if x]\n    \n    # Si la liste est vide, retourner (None, None)\n    if not vrai_seq:\n        return (None, None)\n    \n    # Renvoyer le premier et le dernier élément de la liste filtrée\n    return (vrai_seq[0], vrai_seq[-1])\n```",
+ "filtres": [],
+ "etapes": 4,
+ "latence_s": 6.32,
+ "appels": 2,
+ "appels_invalides": 0,
+ "rappels": 1,
+ "relances": 0,
+ "fin": "reponse",
+ "trajectoire": [
+  {
+   "etape": 1,
+   "texte": "```python\nimport toolz\n\ndef extremites(seq):\n    \"\"\"\n    Renvoie le couple (premier, dernier) formé du premier et du dernier élément de seq évalués comme vrais (bool(x) vrai : None, 0, False et \"\" sont ignorés), ou (None, None) s'il n'y en a aucun.\n    \"\"\"\n    # Filtrer les éléments vrais\n    vrai_seq = [x for x in seq if x]\n    \n    # Si la liste est vide, retourner (None, None)\n    if not vrai_seq:\n        return (None, None)\n    \n    # Renvoyer le premier et le dernier élément de la liste filtrée\n    return (vrai_seq[0], vrai_seq[-1])\n```",
+   "tool_calls": [],
+   "latence_s": 1.446,
+   "tokens_prompt": 861,
+   "tokens_sortie": 166,
+   "resultats": [],
+   "rappel": "Avant ta réponse finale, vérifie avec `signature` les fonctions toolz que tu utilises, puis teste ce code avec l'outil `executer_python` sur tes propres exemples (assert). Ensuite seulement, donne le bloc final."
+  },
+  {
+   "etape": 2,
+   "texte": "",
+   "tool_calls": [
+    {
+     "nom": "signature",
+     "arguments": {
+      "nom": "extremites"
+     }
+    }
+   ],
+   "latence_s": 0.27,
+   "tokens_prompt": 1089,
+   "tokens_sortie": 21,
+   "resultats": [
+    {
+     "outil": "signature",
+     "valide": true,
+     "erreur": null,
+     "resultat": "ERREUR : extremites n'existe pas dans toolz 1.2.0 (ValueError)."
+    }
+   ]
+  },
+  {
+   "etape": 3,
+   "texte": "Je vais maintenant tester le code avec `executer_python` sur quelques exemples. Je vais tester plusieurs cas, notamment :\n1. Une liste avec des éléments vrais et faux.\n2. Une liste vide.\n3. Une liste avec un seul élément vrai.\n4. Une liste avec plusieurs éléments, dont certains sont faux.\n\nJe vais écrire le code de test et l'exécuter.",
+   "tool_calls": [
+    {
+     "nom": "executer_python",
+     "arguments": {
+      "code": "def extremites(seq):\n    # Filtrer les éléments vrais\n    vrai_seq = [x for x in seq if x]\n\n    # Si la liste est vide, retourner (None, None)\n    if not vrai_seq:\n        return (None, None)\n\n    # Renvoyer le premier et le dernier élément de la liste filtrée\n    return (vrai_seq[0], vrai_seq[-1])\n\n# Test 1 : Liste avec des éléments vrais et faux\nassert extremites([0, 1, '', 2, None, 3]) == (1, 3)\n\n# Test 2 : Liste vide\nassert extremites([]) == (None, None)\n\n# Test 3 : Liste avec un seul élément vrai\nassert extremites([0, False, 1]) == (1, 1)\n\n# Test 4 : Liste avec plusieurs éléments, dont certains sont faux\nassert extremites([0, False, 1, '', 2, None, 3]) == (1, 3)\n\nprint(\"Tous les tests passent.\")"
+     }
+    }
+   ],
+   "latence_s": 3.052,
+   "tokens_prompt": 1145,
+   "tokens_sortie": 353,
+   "resultats": [
+    {
+     "outil": "executer_python",
+     "valide": true,
+     "erreur": null,
+     "resultat": "OK\n--- sortie ---\nTous les tests passent.\r\n\n--- erreurs ---"
+    }
+   ]
+  },
+  {
+   "etape": 4,
+   "texte": "```python\nimport toolz\n\ndef extremites(seq):\n    \"\"\"\n    Renvoie le couple (premier, dernier) formé du premier et du dernier élément de seq évalués comme vrais (bool(x) vrai : None, 0, False et \"\" sont ignorés), ou (None, None) s'il n'y en a aucun.\n    \"\"\"\n    # Filtrer les éléments vrais\n    vrai_seq = [x for x in seq if x]\n    \n    # Si la liste est vide, retourner (None, None)\n    if not vrai_seq:\n        return (None, None)\n    \n    # Renvoyer le premier et le dernier élément de la liste filtrée\n    return (vrai_seq[0], vrai_seq[-1])\n```",
+   "tool_calls": [],
+   "latence_s": 1.47,
+   "tokens_prompt": 1257,
+   "tokens_sortie": 166,
+   "resultats": []
+  }
+ ]
+}
