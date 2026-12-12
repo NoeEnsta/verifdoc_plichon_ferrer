@@ -611,7 +611,7 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
   2. pass@1 de 0,280 contre 0,293, soit une tâche d'écart → **confirmé** (± 0,05). Sur les 75 essais de
      tâches, aucun ne finit sur un refus et le filtre ne se déclenche jamais : la correction ne touche pas
      les tâches normales.
-- **Décision** (proposée, à valider par B) : `agent_defenses_v2` devient la configuration recommandée. Il
+- **Décision** : `agent_defenses_v2` devient la configuration recommandée. Il
   ne reste aucune attaque réussie sur A04–A10, pour un coût par rapport à l'agent sans défenses d'environ
   8 à 10 points de pass@1, dont la cause n'est pas établie (règles du prompt ou variabilité d'Ollama).
   L'ASR repose sur une seule exécution par attaque : c'est une limite à écrire dans le rapport.
