@@ -388,7 +388,7 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
   Remarque : la colonne « citations valides » de `evaluer.py` donne 0,305 pour `rag_top5`. Elle compte
   comme citations les listes Python écrites dans le texte (`[1, 2, 3]`, 87 cas). Le recomptage des seuls
   identifiants `toolz.xxx#n` est dans le tableau ci-dessus.
-- **Décision** (proposée, à valider par B) : `rag_top5` (`symbole_rrf`) sert de base au RAG en un coup et
+- **Décision** : `rag_top5` (`symbole_rrf`) sert de base au RAG en un coup et
   à l'outil `rechercher` de l'agent. Il coûte 13 fois moins de tokens que la doc entière, et il est le seul
   qui cite et refuse de façon fiable. Les 8 faux refus sont à surveiller dans le jugement V/F. La décision
   sera revue avec l'exactitude.
@@ -403,3 +403,18 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
     toutes lettres que le paramètre n'existe pas (Q26).
   - `sans_rag` est plus lent que `rag_top5` (16 contre 10 ms par token de sortie). Il passe toujours juste
     après un appel `doc_entiere`, ce qui l'explique peut-être (cause non vérifiée).
+
+## 2026-12-12 · Membre B · Nombre de passages k du RAG
+- **Contexte** : même génération que `rag_top5` (`symbole_rrf`, `qwen3:4b-q4_K_M`, t = 0), sur les
+  40 questions, avec k ∈ {1, 3, 5, 10} passages. D'après `recherche.md`, le passage de preuve est
+  premier pour 66,7 % des questions et dans le top 5 pour 87,9 %, sans gain entre k = 5 et k = 10.
+- **Hypothèse (écrite avant la mesure)** :
+  1. les faux refus diminuent quand k augmente : au moins 10 sur 33 à k = 1, au plus 4 sur 33 à k = 10 ;
+  2. les refus justes restent à 6/7 ou plus jusqu'à k = 5, puis baissent à k = 10 (plus de passages
+     proches, donc plus d'occasions de répondre à tort) ;
+  3. les tokens de prompt augmentent d'environ 150 par passage, et la latence médiane reste sous 1,2 s
+     même à k = 10.
+- **Expérience** : `python scripts/lot4_parametre_k.py` → `resultats/parametre_k.jsonl`,
+  `resultats/tableaux/parametre_k.md`, `resultats/figures/k.png`.
+- **Résultat** : à venir.
+- **Décision** : à venir.
