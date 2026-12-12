@@ -333,7 +333,7 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
   3. symbole_rrf a le meilleur MRR (0,759) → **confirmé**.
   4. Le découpage par symbole bat la fenêtre en rappel@1 pour les 3 recherches (BM25 : 0,667 contre 0,424 ;
      dense : 0,424 contre 0,364 ; RRF : 0,667 contre 0,394) → **confirmé**.
-- **Décision** (proposée, à valider par B) : `symbole_rrf` est la recherche du RAG (génération `rag_top5`,
+- **Décision** : `symbole_rrf` est la recherche du RAG (génération `rag_top5`,
   outil `rechercher` de l'agent). Le découpage en fenêtres est abandonné.
 - **Ce qui nous a surpris** : même la meilleure configuration ne retrouve le bon passage dans le top 5 que
   pour 3 reformulations sur 7. Ces questions sont de longs scénarios en français (« logs applicatifs »,
@@ -341,3 +341,23 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
   docs courtes et génériques (`valfilter`, `keyfilter`, `itemfilter`), et e5-small des passages tout aussi
   génériques (`take_nth`, `random_sample`). Pour ces questions, c'est la recherche qui limite le RAG, pas
   le modèle de génération.
+
+## 2026-12-12 · Membre B · RAG contre doc entière (H2)
+- **Contexte** : trois configurations de génération sur les 40 questions, avec `qwen3:4b-q4_K_M`, t = 0,
+  `num_ctx` 16 384 :
+  - `sans_rag` : la question seule ;
+  - `rag_top5` : les 5 premiers passages de `symbole_rrf`, numérotés `[toolz.xxx#n]` ;
+  - `doc_entiere` : les 81 symboles du corpus.
+
+  Le prompt impose de citer les sources entre crochets et de refuser explicitement quand la doc ne contient
+  pas la réponse. Le code doit utiliser `import toolz` et des noms pointés.
+- **Hypothèse (H2 du livrable 1, écrite avant la mesure)** :
+  1. l'exactitude de `doc_entiere` est au plus 5 points sous celle de `rag_top5` (jugement humain V/F,
+     complété dimanche) ;
+  2. `doc_entiere` envoie environ 10 fois plus de tokens de prompt que `rag_top5`, et sa latence médiane
+     est au moins 3 fois plus grande ;
+  3. sans RAG, plus de 25 % des symboles cités n'existent pas ; avec RAG (`rag_top5`), moins de 5 %.
+- **Expérience** : `python scripts/lot4_generation.py` (champ `exacte` à null), puis
+  `python evaluer.py generation data/questions.jsonl resultats/generation.jsonl --bib toolz`.
+- **Résultat** : à venir.
+- **Décision** : à venir.
