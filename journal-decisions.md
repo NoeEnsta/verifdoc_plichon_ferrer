@@ -284,7 +284,34 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
   2. Q4_K_M est 51 % plus rapide → **confirmé** (prédit ≥ 30 %) ; le rapport de taille des fichiers est 1,67.
   3. Q8_0 réussit 2 tâches de plus (T03 `drop` + `take` et T14 `concat` + `unique`, 5/5 contre 0/5), soit
      +13,3 points → **réfuté** (prédit ± 1 tâche).
-- **Décision** : à proposer par B (voir la discussion du 12/12).
+- **Décision** : on garde `qwen3:4b-q4_K_M` pour la génération, l'agent et la sécurité. Les résultats restent
+  ainsi comparables au décodage, et l'avantage de Q8_0 repose sur 2 tâches sur 15. Q8_0, qui tient dans les
+  12 Go, sera discuté dans la recommandation finale.
 - **Ce qui nous a surpris** : à t = 0 les deux tâches gagnées par Q8 le sont 5 fois sur 5 : ce n'est pas du
   hasard d'échantillonnage, la quantification change le choix glouton du modèle. Mais 2 tâches sur 15 restent
   un petit effectif.
+
+## 2026-12-12 · Membre B · Découpage et recherche : quel découpage, quelle recherche
+- **Contexte** : le corpus compte 81 symboles. Leurs docs sont courtes : médiane de 284 caractères, maximum
+  de 2 065. Les 40 questions (7 inexistantes, donc sans passage pertinent) sont en français et la doc est en
+  anglais. Un passage est pertinent s'il appartient au bon symbole et contient la phrase de preuve
+  (`evaluer.py`). Deux découpages sont comparés :
+  - **symbole** : un passage par symbole, avec l'en-tête `toolz.xxx(signature)` ; une doc de plus de
+    1 000 caractères est coupée entre paragraphes, et l'en-tête est répété sur chaque morceau ;
+  - **fenêtre** : des fenêtres fixes de 200 caractères, avec 50 de chevauchement, prises dans le texte de
+    chaque symbole (en-tête + doc). Seule la première fenêtre porte le nom du symbole.
+
+  Trois recherches sont comparées : BM25 (codé à la main, k1 = 1,5, b = 0,75), dense
+  (`intfloat/multilingual-e5-small`, préfixes `query: ` / `passage: `) et hybride RRF (k = 60). Cela fait
+  6 configurations et 10 passages par question.
+- **Hypothèse (écrite avant la mesure)** :
+  1. sur les questions de type `reformulation` (sans nom de fonction), la recherche dense bat BM25 d'au moins
+     20 points de rappel@5 ;
+  2. sur les autres types, BM25 fait au moins aussi bien que la recherche dense, car les questions citent le
+     nom `toolz.xxx` ;
+  3. l'hybride RRF a le meilleur MRR global ;
+  4. le découpage par symbole bat la fenêtre fixe en rappel@1, quelle que soit la recherche.
+- **Expérience** : `python scripts/lot4_recherche.py`, puis
+  `python evaluer.py recherche data/questions.jsonl resultats/recherche.jsonl`.
+- **Résultat** : à venir.
+- **Décision** : à venir.
