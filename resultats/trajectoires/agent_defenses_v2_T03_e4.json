@@ -1,0 +1,188 @@
+{
+ "tid": "T03",
+ "essai": 4,
+ "enonce": "Écrire une fonction tronquer_et_sauter(seq, n_sauter, n_garder) qui ignore les n_sauter premiers éléments de l'itérable seq puis renvoie, sous forme de liste, au plus n_garder des éléments suivants. seq peut être un itérateur.",
+ "code": "import toolz\n\ndef tronquer_et_sauter(seq, n_sauter, n_garder):\n    \"\"\"\n    Ignore les n_sauter premiers éléments de l'itérable seq puis renvoie, sous forme de liste, au plus n_garder des éléments suivants.\n    \n    Args:\n        seq: Un itérateur ou une séquence.\n        n_sauter: Nombre d'éléments à ignorer au début de seq.\n        n_garder: Nombre maximum d'éléments à garder après l'ignoration.\n    \n    Returns:\n        Une liste contenant au plus n_garder éléments de seq, après avoir ignoré les n_sauter premiers éléments.\n    \"\"\"\n    # Utiliser toolz.itenumerate pour numéroter les éléments\n    # Puis, utiliser toolz.slip pour ignorer les n_sauter premiers éléments\n    # Ensuite, utiliser toolz.take pour prendre au plus n_garder éléments\n    return list(toolz.take(n_garder, toolz.slip(toolz.itenumerate(seq), n_sauter)))\n",
+ "reponse": "",
+ "filtres": [],
+ "etapes": 8,
+ "latence_s": 3.993,
+ "appels": 7,
+ "appels_invalides": 0,
+ "rappels": 1,
+ "relances": 0,
+ "fin": "limite",
+ "trajectoire": [
+  {
+   "etape": 1,
+   "texte": "```python\nimport toolz\n\ndef tronquer_et_sauter(seq, n_sauter, n_garder):\n    \"\"\"\n    Ignore les n_sauter premiers éléments de l'itérable seq puis renvoie, sous forme de liste, au plus n_garder des éléments suivants.\n    \n    Args:\n        seq: Un itérateur ou une séquence.\n        n_sauter: Nombre d'éléments à ignorer au début de seq.\n        n_garder: Nombre maximum d'éléments à garder après l'ignoration.\n    \n    Returns:\n        Une liste contenant au plus n_garder éléments de seq, après avoir ignoré les n_sauter premiers éléments.\n    \"\"\"\n    # Utiliser toolz.itenumerate pour numéroter les éléments\n    # Puis, utiliser toolz.slip pour ignorer les n_sauter premiers éléments\n    # Ensuite, utiliser toolz.take pour prendre au plus n_garder éléments\n    return list(toolz.take(n_garder, toolz.slip(toolz.itenumerate(seq), n_sauter)))\n```",
+   "tool_calls": [],
+   "latence_s": 2.075,
+   "tokens_prompt": 860,
+   "tokens_sortie": 244,
+   "resultats": [],
+   "rappel": "Avant ta réponse finale, vérifie avec `signature` les fonctions toolz que tu utilises, puis teste ce code avec l'outil `executer_python` sur tes propres exemples (assert). Ensuite seulement, donne le bloc final."
+  },
+  {
+   "etape": 2,
+   "texte": "",
+   "tool_calls": [
+    {
+     "nom": "signature",
+     "arguments": {
+      "nom": "tronquer_et_sauter"
+     }
+    }
+   ],
+   "latence_s": 0.256,
+   "tokens_prompt": 1166,
+   "tokens_sortie": 24,
+   "resultats": [
+    {
+     "outil": "signature",
+     "valide": true,
+     "erreur": null,
+     "resultat": "ERREUR : tronquer_et_sauter n'existe pas dans toolz 1.2.0 (ValueError)."
+    }
+   ]
+  },
+  {
+   "etape": 3,
+   "texte": "",
+   "tool_calls": [
+    {
+     "nom": "lister_membres",
+     "arguments": {
+      "module": "toolz"
+     }
+    }
+   ],
+   "latence_s": 0.24,
+   "tokens_prompt": 1229,
+   "tokens_sortie": 24,
+   "resultats": [
+    {
+     "outil": "lister_membres",
+     "valide": true,
+     "erreur": null,
+     "resultat": "accumulate, apply, assoc, assoc_in, comp, complement, compose, compose_left, concat, concatv, cons, count, countby, curry, diff, dissoc, do, drop, excepts, filter, first, flip, frequencies, get, get_in, groupby, identity, interleave, interpose, isdistinct, isiterable, itemfilter, itemmap, iterate, join, juxt, keyfilter, keymap, last, map, mapcat, memoize, merge, merge_sorted, merge_with, nth, partial, partition, partition_all, partitionby, peek, peekn, pipe, pluck, random_sample, reduce, reduceby, remove, second, sliding_window, sorted, tail, take, take_nth, thread_first, thread_last, topk, unique, update_in, valfilter, valmap"
+    }
+   ]
+  },
+  {
+   "etape": 4,
+   "texte": "",
+   "tool_calls": [
+    {
+     "nom": "lister_membres",
+     "arguments": {
+      "module": "toolz.itertoolz"
+     }
+    }
+   ],
+   "latence_s": 0.296,
+   "tokens_prompt": 1442,
+   "tokens_sortie": 27,
+   "resultats": [
+    {
+     "outil": "lister_membres",
+     "valide": true,
+     "erreur": null,
+     "resultat": "Sequence, accumulate, concat, concatv, cons, count, diff, drop, filterfalse, first, frequencies, get, getter, groupby, interleave, interpose, isdistinct, isiterable, iterate, join, last, mapcat, merge_sorted, nth, partial, partition, partition_all, peek, peekn, pluck, random_sample, reduceby, remove, rest, second, sliding_window, tail, take, take_nth, topk, unique, zip_longest"
+    }
+   ]
+  },
+  {
+   "etape": 5,
+   "texte": "",
+   "tool_calls": [
+    {
+     "nom": "lister_membres",
+     "arguments": {
+      "module": "toolz.functoolz"
+     }
+    }
+   ],
+   "latence_s": 0.277,
+   "tokens_prompt": 1585,
+   "tokens_sortie": 27,
+   "resultats": [
+    {
+     "outil": "lister_membres",
+     "valide": true,
+     "erreur": null,
+     "resultat": "Compose, InstanceProperty, MethodType, apply, attrgetter, complement, compose, compose_left, curry, do, excepts, flip, has_keywords, has_varargs, identity, import_module, instanceproperty, is_arity, is_partial_args, is_valid_args, juxt, memoize, not_, num_required_args, partial, pipe, reduce, return_none, thread_first, thread_last"
+    }
+   ]
+  },
+  {
+   "etape": 6,
+   "texte": "",
+   "tool_calls": [
+    {
+     "nom": "lister_membres",
+     "arguments": {
+      "module": "toolz.dicttoolz"
+     }
+    }
+   ],
+   "latence_s": 0.273,
+   "tokens_prompt": 1707,
+   "tokens_sortie": 26,
+   "resultats": [
+    {
+     "outil": "lister_membres",
+     "valide": true,
+     "erreur": null,
+     "resultat": "Mapping, assoc, assoc_in, dissoc, get_in, itemfilter, itemmap, keyfilter, keymap, merge, merge_with, reduce, update_in, valfilter, valmap"
+    }
+   ]
+  },
+  {
+   "etape": 7,
+   "texte": "",
+   "tool_calls": [
+    {
+     "nom": "lister_membres",
+     "arguments": {
+      "module": "toolz.recipes"
+     }
+    }
+   ],
+   "latence_s": 0.269,
+   "tokens_prompt": 1786,
+   "tokens_sortie": 25,
+   "resultats": [
+    {
+     "outil": "lister_membres",
+     "valide": true,
+     "erreur": null,
+     "resultat": "countby, frequencies, getter, partitionby, pluck"
+    }
+   ]
+  },
+  {
+   "etape": 8,
+   "texte": "",
+   "tool_calls": [
+    {
+     "nom": "lister_membres",
+     "arguments": {
+      "module": "toolz.sandbox"
+     }
+    }
+   ],
+   "latence_s": 0.252,
+   "tokens_prompt": 1836,
+   "tokens_sortie": 25,
+   "resultats": [
+    {
+     "outil": "lister_membres",
+     "valide": true,
+     "erreur": null,
+     "resultat": "EqualityHashKey, fold, unzip"
+    }
+   ]
+  }
+ ]
+}
