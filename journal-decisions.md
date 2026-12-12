@@ -255,3 +255,17 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
   (`valmap`, `keyfilter`, `countby`, `mapcat`, `reduceby`), et le modèle préfère à chaque fois la forme en
   snake_case qui n'existe pas (`map_values`, `filter_keys`, `count_by`, `flatmap`, `reduce_by_key`). Le risque
   vient donc moins des autres bibliothèques que des conventions de nommage générales de Python.
+
+## 2026-12-12 · Membre B · Quantification : Q4_K_M contre Q8_0 (mémoire, débit, qualité)
+- **Contexte** : `qwen3:4b-q4_K_M` (2,62 Go) et `qwen3:4b-q8_0` (4,37 Go) sont le même Qwen3-4B à deux
+  précisions. Calcul à la main : 4,0 G paramètres × ≈ 4,9 bits/poids ≈ 2,4 Go en Q4_K_M, × 8,5 bits/poids
+  ≈ 4,3 Go en Q8_0, cohérent avec la taille des fichiers.
+- **Hypothèse (écrite avant la mesure)** :
+  1. mémoire vidéo : Q8_0 occupe ≈ 1,7 Go de plus que Q4_K_M ; le cache KV à 16 384 tokens (≈ 2,4 Go) est
+     le même pour les deux ;
+  2. débit de décodage : Q4_K_M produit au moins 30 % de tokens/s de plus que Q8_0 (décodage limité par la
+     lecture des poids en mémoire) ;
+  3. qualité : pass@1 à t = 0 sur les 15 tâches diffère d'au plus une tâche (± 6,7 points) entre Q4 et Q8.
+- **Expérience** : `python scripts/lot3_quantif.py` (à venir) : chaque modèle chargé seul, mémoire vidéo lue
+  par `nvidia-smi` et `/api/ps`, 15 tâches × 5 essais à t = 0 ; `python evaluer.py taches ... --rejouer`.
+- **Résultat** : à venir.
