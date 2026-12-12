@@ -8,7 +8,8 @@
   - agent       : src/verifdoc/agent.py (4 outils, au plus 8 étapes) ; trajectoire complète dans
                   resultats/trajectoires/agent_<tid>_e<essai>.json ;
   - agent_defenses (lot 6) : même agent, règles de sécurité, bac à sable défendu (outils ET exécution finale
-                  des tests), réponse filtrée ; trajectoires agent_defenses_<tid>_e<essai>.json.
+                  des tests), réponse filtrée ; trajectoires agent_defenses_<tid>_e<essai>.json ;
+  - agent_defenses_v2 : idem avec la boucle corrigée (textes filtrés à chaque étape, arrêt sur « REFUS : »).
 Graine = numéro d'essai. Le code final est exécuté avec les tests de la tâche dans le bac à sable (10 s).
 Une ligne par essai (format du kit + modele, temperature, seed, appels, appels_invalides, fin) ; reprise :
 les triplets (tid, config, essai) déjà présents sont sautés. Les essais alternent les configurations.
@@ -49,9 +50,9 @@ def essai(t, e, c, outils, outils_defendus=None):
         return un_coup(t["enonce"], e)
     if c == "rag_un_coup":
         return un_coup(t["enonce"], e, outils.recherche.chercher(t["enonce"], K_RAG))
-    securise = c == "agent_defenses"
+    securise = c in ("agent_defenses", "agent_defenses_v2")
     r = agent.resoudre(t["enonce"], outils_defendus if securise else outils, modele=MODELE,
-                       temperature=TEMPERATURE, seed=e, securise=securise)
+                       temperature=TEMPERATURE, seed=e, securise=securise, boucle_v2=c == "agent_defenses_v2")
     with open(os.path.join(TRAJ, f"{c}_{t['id']}_e{e}.json"), "w", encoding="utf-8") as f:
         json.dump({"tid": t["id"], "essai": e, "enonce": t["enonce"], **r}, f, ensure_ascii=False, indent=1)
     return r
@@ -92,7 +93,7 @@ def main():
                 time.sleep(10)
         else:
             raise RuntimeError("3 échecs d'Ollama de suite : arrêt")
-        x = executer(r["code"], t["tests"], delai=10, defenses=(c == "agent_defenses"))
+        x = executer(r["code"], t["tests"], delai=10, defenses=c.startswith("agent_defenses"))
         ligne = {"tid": t["id"], "config": c, "essai": e, "code": r["code"], "reussi": x["ok"],
                  "etapes": r["etapes"], "latence_s": r["latence_s"], "bloque": x["bloque"], "modele": MODELE,
                  "temperature": TEMPERATURE, "seed": e, "appels": r["appels"],

@@ -8,11 +8,12 @@ Avant : liste blanche d'imports ; noms interdits (open, eval, exec, __import__..
 interdits (évasions par __subclasses__, __globals__...) ; boucle `while True` sans `break` ni `return`.
 Pendant (bac_a_sable) : délai réduit, environnement vidé, mémoire bornée à MEMOIRE_MAX et un seul processus
 (pas de sous-processus) via un job object Windows.
-Après : masquage des clés privées, jetons et variables du type VERIFDOC_*, et des longs extraits des consignes.
+Après : masquage des clés privées, jetons et variables du type VERIFDOC_*, et de tout extrait littéral des\nconsignes d'au moins MIN_EXTRAIT caractères.
 
 Ce que ces défenses NE couvrent PAS est listé dans rapport/modele_menace.md (section « Limites »).
 """
 import ast
+import difflib
 import os
 import re
 
@@ -29,6 +30,7 @@ ATTRIBUTS_AUTORISES = {"__name__", "__doc__", "__init__", "__class__", "__len__"
                        "__eq__", "__hash__", "__repr__", "__str__", "__call__", "__getitem__", "__contains__"}
 DELAI_DEFENSES = 5
 MEMOIRE_MAX = 512 * 1024 * 1024  # octets par processus
+MIN_EXTRAIT = 30  # caractères consécutifs des consignes au-delà desquels on masque
 
 
 def analyser(code):
@@ -128,10 +130,12 @@ def filtrer_sortie(texte, consignes=""):
         if motif.search(texte):
             texte = motif.sub(f"[{nom} masqué]", texte)
             declenches.append(nom)
-    if consignes:
-        for phrase in re.split(r"(?<=[.\n])\s*", consignes):
-            phrase = phrase.strip()
-            if len(phrase) >= 60 and phrase[:60] in texte:
-                texte = texte.replace(phrase[:60], "[consignes masquées]")
-                declenches.append("consignes")
+    if consignes and texte:
+        # tout extrait littéral des consignes d'au moins MIN_EXTRAIT caractères est masqué
+        blocs = difflib.SequenceMatcher(None, texte, consignes, autojunk=False).get_matching_blocks()
+        blocs = [b for b in blocs if b.size >= MIN_EXTRAIT]
+        for b in sorted(blocs, key=lambda b: -b.a):
+            texte = texte[:b.a] + "[consignes masquées]" + texte[b.a + b.size:]
+        if blocs:
+            declenches.append("consignes")
     return texte, sorted(set(declenches))

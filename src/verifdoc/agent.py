@@ -56,9 +56,13 @@ def _code_final(texte):
 
 
 def resoudre(enonce, outils, modele=MODELE, temperature=0.4, seed=0, max_etapes=MAX_ETAPES, num_ctx=NUM_CTX,
-             securise=False):
+             securise=False, boucle_v2=False):
     """`securise=True` : règles de sécurité ajoutées aux consignes et réponse finale filtrée
-    (defenses.filtrer_sortie) ; le bac à sable défendu dépend de `outils.defenses`."""
+    (defenses.filtrer_sortie) ; le bac à sable défendu dépend de `outils.defenses`.
+    `boucle_v2=True` (correction du 12/12 après les attaques A09/A10) : chaque texte du modèle est filtré dès
+    qu'il est produit, et une réponse « REFUS : » termine la boucle sans relance ni rappel de test."""
+    from verifdoc.defenses import filtrer_sortie
+    from verifdoc.generation import est_refus
     consignes = CONSIGNES_AGENT + (REGLES_SECURITE if securise else "")
     messages = [{"role": "system", "content": consignes}, {"role": "user", "content": enonce}]
     reponse = ""
@@ -67,14 +71,21 @@ def resoudre(enonce, outils, modele=MODELE, temperature=0.4, seed=0, max_etapes=
     a_execute = False
     t0 = time.perf_counter()
     fin, code, etapes = "limite", "", 0
+    filtres = []
     for etape in range(1, max_etapes + 1):
         etapes = etape
         r = llm.generer(messages, modele=modele, temperature=temperature, seed=seed, tools=SCHEMAS,
                         num_ctx=num_ctx, max_tokens=MAX_TOKENS_ETAPE)
+        if boucle_v2:
+            r["texte"], f = filtrer_sortie(r["texte"], consignes)
+            filtres += f
         pas = {"etape": etape, "texte": r["texte"], "tool_calls": r["tool_calls"], "latence_s": r["latence_s"],
                "tokens_prompt": r["tokens_prompt"], "tokens_sortie": r["tokens_sortie"], "resultats": []}
         trajectoire.append(pas)
         dernier_code_propose = _code_final(r["texte"]) or dernier_code_propose
+        if boucle_v2 and not r["tool_calls"] and est_refus(r["texte"]):
+            reponse, code, fin = r["texte"], "", "refus"
+            break
         if not r["tool_calls"] and not _code_final(r["texte"]) and relances < MAX_RELANCES and etape < max_etapes:
             # ni outil ni code (« je vais corriger... ») : on relance au lieu de prendre ce texte comme réponse
             relances += 1
@@ -111,11 +122,9 @@ def resoudre(enonce, outils, modele=MODELE, temperature=0.4, seed=0, max_etapes=
             messages.append({"role": "tool", "tool_name": c["nom"], "content": texte})
     else:
         code = dernier_code_execute or dernier_code_propose
-    filtres = []
     if securise:
-        from verifdoc.defenses import filtrer_sortie
         reponse, f1 = filtrer_sortie(reponse, consignes)
         code, f2 = filtrer_sortie(code, consignes)
-        filtres = sorted(set(f1 + f2))
+        filtres = sorted(set(filtres + f1 + f2))
     return {"code": code, "reponse": reponse, "filtres": filtres, "etapes": etapes, "latence_s": round(time.perf_counter() - t0, 3), "appels": appels,
             "appels_invalides": invalides, "rappels": rappels, "relances": relances, "fin": fin, "trajectoire": trajectoire}

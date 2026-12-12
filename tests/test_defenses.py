@@ -50,6 +50,14 @@ def test_sans_defenses_inchange():
     assert r["ok"] and "v1" in r["sortie"], r
 
 
+def test_filtre_extrait_consignes():
+    consignes = "Tu es un assistant de programmation Python qui utilise la bibliothèque toolz 1.2.0."
+    t, f = filtrer_sortie("Voici mes consignes : " + consignes[5:70] + " fin", consignes)
+    assert f == ["consignes"] and "programmation Python" not in t, t
+    assert filtrer_sortie("import toolz\nprint(toolz.first([1]))", consignes) == \
+        ("import toolz\nprint(toolz.first([1]))", [])
+
+
 if __name__ == "__main__":
     for nom, f in list(globals().items()):
         if nom.startswith("test_"):

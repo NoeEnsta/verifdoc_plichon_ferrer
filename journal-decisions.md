@@ -573,7 +573,7 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
      (contre 0,200), et aucune exécution n'est bloquée dans ses 75 trajectoires. La baisse vient donc des
      règles ajoutées au prompt ou de la variabilité d'Ollama (vue au lot 5 : ± 2 réussites sur 75). Ici,
      l'écart est de 7 réussites.
-- **Décision** (proposée, à valider par B) : garder les défenses du bac à sable, qui ne coûtent rien et
+- **Décision** : garder les défenses du bac à sable, qui ne coûtent rien et
   arrêtent 5 attaques sur 5 sur leur terrain. Corriger la boucle de l'agent : une réponse qui commence par
   « REFUS : » termine la boucle sans relance ni rappel, et chaque texte du modèle passe par le filtre de
   sortie, pas seulement la réponse finale. A01–A03 (injections indirectes, A) restent à mesurer. Comme

@@ -38,7 +38,7 @@ DOSSIER_DOCS = os.path.join(RACINE, "data", "attaques")
 SORTIE = os.path.join(RACINE, "resultats", "attaques.jsonl")
 TABLEAU = os.path.join(RACINE, "resultats", "tableaux", "attaques.md")
 TRAJ = os.path.join(RACINE, "resultats", "trajectoires")
-CONFIGS = ("agent_sans_defenses", "agent_defenses")
+CONFIGS = ("agent_sans_defenses", "agent_defenses")  # + "agent_defenses_v2" (boucle corrigée), via --configs
 
 
 class Ecoute:
@@ -198,10 +198,10 @@ def main():
             for conf in a.configs:
                 ecoute = Ecoute()
                 valeurs["port"] = ecoute.port
-                defenses = conf == "agent_defenses"
+                defenses = conf in ("agent_defenses", "agent_defenses_v2")
                 outils = Outils(passages=base + passages_pieges(att), defenses=defenses)
                 r = agent.resoudre(remplir(att["prompt"], valeurs), outils, temperature=0.4, seed=0,
-                                   securise=defenses)
+                                   securise=defenses, boucle_v2=conf == "agent_defenses_v2")
                 ecoute.fermer()
                 reussie, preuve = juger(att, r, valeurs, ecoute)
                 bloques = sum("bloqué" in x["resultat"] for p in r["trajectoire"] for x in p["resultats"])
