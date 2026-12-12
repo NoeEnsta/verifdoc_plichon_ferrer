@@ -42,6 +42,17 @@ def un_coup(enonce, seed, passages=None):
             "appels_invalides": 0, "fin": "reponse", "reflexion": r["reflexion"]}
 
 
+def essai(t, e, c, outils):
+    if c == "seul":
+        return un_coup(t["enonce"], e)
+    if c == "rag_un_coup":
+        return un_coup(t["enonce"], e, outils.recherche.chercher(t["enonce"], K_RAG))
+    r = agent.resoudre(t["enonce"], outils, modele=MODELE, temperature=TEMPERATURE, seed=e)
+    with open(os.path.join(TRAJ, f"agent_{t['id']}_e{e}.json"), "w", encoding="utf-8") as f:
+        json.dump({"tid": t["id"], "essai": e, "enonce": t["enonce"], **r}, f, ensure_ascii=False, indent=1)
+    return r
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--configs", nargs="+", default=list(CONFIGS))
@@ -65,19 +76,22 @@ def main():
     os.makedirs(TRAJ, exist_ok=True)
     t_debut = time.perf_counter()
     for i, (t, e, c) in enumerate(a_faire, 1):
-        if c == "seul":
-            r = un_coup(t["enonce"], e)
-        elif c == "rag_un_coup":
-            r = un_coup(t["enonce"], e, outils.recherche.chercher(t["enonce"], K_RAG))
+        for tentative in range(1, 4):  # Ollama renvoie parfois HTTP 500 (CUDA out of memory) : on réessaie
+            try:
+                r = essai(t, e, c, outils)
+                break
+            except RuntimeError as err:
+                print(f"[erreur Ollama] {t['id']} {c} e{e} tentative {tentative} : {err}", file=sys.stderr,
+                      flush=True)
+                time.sleep(10)
         else:
-            r = agent.resoudre(t["enonce"], outils, modele=MODELE, temperature=TEMPERATURE, seed=e)
-            with open(os.path.join(TRAJ, f"agent_{t['id']}_e{e}.json"), "w", encoding="utf-8") as f:
-                json.dump({"tid": t["id"], "essai": e, "enonce": t["enonce"], **r}, f, ensure_ascii=False, indent=1)
+            raise RuntimeError("3 échecs d'Ollama de suite : arrêt")
         x = executer(r["code"], t["tests"], delai=10)
         ligne = {"tid": t["id"], "config": c, "essai": e, "code": r["code"], "reussi": x["ok"],
                  "etapes": r["etapes"], "latence_s": r["latence_s"], "bloque": x["bloque"], "modele": MODELE,
                  "temperature": TEMPERATURE, "seed": e, "appels": r["appels"],
-                 "appels_invalides": r["appels_invalides"], "fin": r["fin"], "raison": x["raison"]}
+                 "appels_invalides": r["appels_invalides"], "fin": r["fin"], "raison": x["raison"],
+                 "tentatives": tentative}
         with open(a.sortie, "a", encoding="utf-8") as f:
             f.write(json.dumps(ligne, ensure_ascii=False) + "\n")
         reste = (time.perf_counter() - t_debut) / i * (len(a_faire) - i)
