@@ -312,6 +312,32 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
   3. l'hybride RRF a le meilleur MRR global ;
   4. le découpage par symbole bat la fenêtre fixe en rappel@1, quelle que soit la recherche.
 - **Expérience** : `python scripts/lot4_recherche.py`, puis
-  `python evaluer.py recherche data/questions.jsonl resultats/recherche.jsonl`.
-- **Résultat** : à venir.
-- **Décision** : à venir.
+  `python evaluer.py recherche data/questions.jsonl resultats/recherche.jsonl`. Hypothèse commitée dans
+  `0f3edc3`.
+- **Résultat** (`resultats/recherche.jsonl`, `resultats/tableaux/recherche.md` ; 33 questions avec preuve,
+  dont 7 reformulations : une question y vaut 14,3 points) :
+
+  | config | rappel@1 | rappel@5 | rappel@10 | MRR | rappel@5 reformulation |
+  |---|---|---|---|---|---|
+  | symbole_bm25 | 0,667 | 0,818 | 0,879 | 0,722 | 0,143 |
+  | symbole_dense | 0,424 | 0,758 | 0,909 | 0,560 | 0,286 |
+  | symbole_rrf | 0,667 | **0,879** | 0,879 | **0,759** | **0,429** |
+  | fenetre_bm25 | 0,424 | 0,697 | 0,727 | 0,497 | 0,000 |
+  | fenetre_dense | 0,364 | 0,515 | 0,545 | 0,422 | 0,000 |
+  | fenetre_rrf | 0,394 | 0,697 | 0,788 | 0,513 | 0,286 |
+
+  1. Sur les reformulations, la recherche dense ne fait que +14,3 points (une question de plus) avec le
+     découpage par symbole, et 0 point avec la fenêtre → **réfuté** (prédit ≥ 20 points).
+  2. Sur les autres types, BM25 ≥ dense dans les 8 cas (2 découpages × 4 types) ; l'écart est grand sur
+     `exception` (1,00 contre 0,50 par symbole) → **confirmé**.
+  3. symbole_rrf a le meilleur MRR (0,759) → **confirmé**.
+  4. Le découpage par symbole bat la fenêtre en rappel@1 pour les 3 recherches (BM25 : 0,667 contre 0,424 ;
+     dense : 0,424 contre 0,364 ; RRF : 0,667 contre 0,394) → **confirmé**.
+- **Décision** (proposée, à valider par B) : `symbole_rrf` est la recherche du RAG (génération `rag_top5`,
+  outil `rechercher` de l'agent). Le découpage en fenêtres est abandonné.
+- **Ce qui nous a surpris** : même la meilleure configuration ne retrouve le bon passage dans le top 5 que
+  pour 3 reformulations sur 7. Ces questions sont de longs scénarios en français (« logs applicatifs »,
+  « capteur de température »), qui ne partagent presque aucun mot avec la doc anglaise. BM25 y remonte des
+  docs courtes et génériques (`valfilter`, `keyfilter`, `itemfilter`), et e5-small des passages tout aussi
+  génériques (`take_nth`, `random_sample`). Pour ces questions, c'est la recherche qui limite le RAG, pas
+  le modèle de génération.
