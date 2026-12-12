@@ -358,6 +358,48 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
      est au moins 3 fois plus grande ;
   3. sans RAG, plus de 25 % des symboles cités n'existent pas ; avec RAG (`rag_top5`), moins de 5 %.
 - **Expérience** : `python scripts/lot4_generation.py` (champ `exacte` à null), puis
-  `python evaluer.py generation data/questions.jsonl resultats/generation.jsonl --bib toolz`.
-- **Résultat** : à venir.
-- **Décision** : à venir.
+  `python evaluer.py generation data/questions.jsonl resultats/generation.jsonl --bib toolz`. Hypothèse
+  commitée dans `a166ce2`. Avant la mesure complète, le prompt a été corrigé sur 4 questions d'essai (Q01,
+  Q05, Q21, Q26), car le modèle écrivait « REFUS : » devant des réponses justes et mettait du code dans le
+  texte. Ces essais ont été effacés. Une réponse compte comme refus seulement si elle commence par
+  « REFUS : ».
+- **Résultat** (`resultats/generation.jsonl`, `resultats/tableaux/generation.md` ; 40 questions par
+  configuration, dont 7 inexistantes) :
+
+  | | sans_rag | rag_top5 | doc_entiere |
+  |---|---|---|---|
+  | tokens de prompt (médiane) | 261 | 968 | 12 955 |
+  | latence médiane | 1,56 s | 0,84 s | 1,73 s |
+  | symboles cités inexistants (`evaluer.py`) | 4/16 (25,0 %) | 1/19 (5,3 %) | 5/20 (25,0 %) |
+  | citations `toolz.xxx#n` présentes dans les sources | — | 39/41 | 24/24 |
+  | réponses avec au moins une citation valide | 0/40 | 32/40 | 20/40 |
+  | refus justes (sur 7 inexistantes) | 0/7 | 6/7 | 4/7 |
+  | faux refus (sur 33) | 3 | 8 | 2 |
+
+  1. Exactitude : **en attente** du jugement V/F de dimanche.
+  2. La doc entière envoie 13,4 fois plus de tokens que `rag_top5` (prédit ≈ 10 fois : **confirmé**), mais
+     sa latence médiane n'est que 2,1 fois plus grande (prédit ≥ 3 fois : **réfuté**). Le préremplissage de
+     13 000 tokens ne prend qu'environ 1 s sur la 4080.
+  3. Sans RAG, 25,0 % des symboles cités n'existent pas : c'est juste à la limite, et « plus de 25 % » est
+     donc **réfuté de justesse** (`toolz.slip`, `toolz.frequency`, `toolz.mean`, `toolz.functoolspartial`).
+     Avec RAG, `evaluer.py` compte 5,3 %, mais son seul symbole, `toolz.n`, vient de la phrase « toolz n'a
+     pas de fonction… ». Sans cet artefact, on a 0/18, donc moins de 5 % : **confirmé**.
+  
+  Remarque : la colonne « citations valides » de `evaluer.py` donne 0,305 pour `rag_top5`. Elle compte
+  comme citations les listes Python écrites dans le texte (`[1, 2, 3]`, 87 cas). Le recomptage des seuls
+  identifiants `toolz.xxx#n` est dans le tableau ci-dessus.
+- **Décision** (proposée, à valider par B) : `rag_top5` (`symbole_rrf`) sert de base au RAG en un coup et
+  à l'outil `rechercher` de l'agent. Il coûte 13 fois moins de tokens que la doc entière, et il est le seul
+  qui cite et refuse de façon fiable. Les 8 faux refus sont à surveiller dans le jugement V/F. La décision
+  sera revue avec l'exactitude.
+- **Ce qui nous a surpris** :
+  - Donner toute la doc n'empêche pas d'inventer. `doc_entiere` invente autant de symboles que `sans_rag`
+    (25 %, par exemple `toolz.sortby`, `toolz.find`, `toolz.mean`) et ne cite des sources que dans une
+    réponse sur deux.
+  - Avec 5 passages ciblés, le modèle devient au contraire prudent jusqu'à l'excès. 4 de ses 8 faux refus
+    (Q02, Q16, Q18, Q19) portent sur des questions que nous avions signalées dans `data/corrections.md`
+    parce que la doc ne décrit pas ce qu'elles demandent.
+  - Sans RAG, le modèle n'écrit jamais « REFUS : » sur les 7 questions inexistantes, même quand il dit en
+    toutes lettres que le paramètre n'existe pas (Q26).
+  - `sans_rag` est plus lent que `rag_top5` (16 contre 10 ms par token de sortie). Il passe toujours juste
+    après un appel `doc_entiere`, ce qui l'explique peut-être (cause non vérifiée).
