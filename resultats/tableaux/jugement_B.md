@@ -375,13 +375,13 @@ result = toolz.dictmap(lambda k, v: (k.upper(), v * 2), d)
 
 | qid | sans_rag | rag_top5 | doc_entiere |
 |---|---|---|---|
-| Q21 |  |  |  |
-| Q22 |  |  |  |
-| Q23 |  |  |  |
-| Q24 |  |  |  |
-| Q25 |  |  |  |
-| Q26 |  |  |  |
-| Q27 |  |  |  |
-| Q28 |  |  |  |
-| Q29 |  |  |  |
-| Q30 |  |  |  |
+| Q21 | V | F | V |
+| Q22 | F | V | V |
+| Q23 | F | V | F |
+| Q24 | F | F | F |
+| Q25 | F | F | V |
+| Q26 | V | V | V |
+| Q27 | F | V | F |
+| Q28 | F | V | V |
+| Q29 | F | F | V |
+| Q30 | F | V | F |

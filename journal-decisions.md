@@ -376,7 +376,12 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
   | refus justes (sur 7 inexistantes) | 0/7 | 6/7 | 4/7 |
   | faux refus (sur 33) | 3 | 8 | 2 |
 
-  1. Exactitude : **en attente** du jugement V/F de dimanche.
+  1. Exactitude (jugement V/F de B sur Q21–Q30, `resultats/tableaux/jugement_B.md`, reporté le 12/12) :
+     `doc_entiere` 6/10, `rag_top5` 6/10, `sans_rag` 2/10. La doc entière fait autant que le RAG, à
+     moins de 5 points → **confirmé**, sur 10 questions seulement : une question vaut 10 points. Les deux
+     configurations se trompent sur des questions différentes. `rag_top5` rate les reformulations dont la
+     recherche ne trouve pas la doc (Q21, Q24, Q25) et une inexistante (Q29, où il invente
+     `toolz.unique_justseen`). `doc_entiere` invente `toolz.chunked` et `toolz.dictmap` (Q27, Q30).
   2. La doc entière envoie 13,4 fois plus de tokens que `rag_top5` (prédit ≈ 10 fois : **confirmé**), mais
      sa latence médiane n'est que 2,1 fois plus grande (prédit ≥ 3 fois : **réfuté**). Le préremplissage de
      13 000 tokens ne prend qu'environ 1 s sur la 4080.

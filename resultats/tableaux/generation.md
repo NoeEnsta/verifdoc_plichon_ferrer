@@ -20,9 +20,9 @@ Citations de la forme `toolz.xxx#n` seulement (les listes Python entre crochets 
 
 | config | n | citations valides | symboles existants | nb symboles | refus justes | faux refus | exactitude (humaine) | latence méd. (s) | p95 (s) |
 |---|---|---|---|---|---|---|---|---|---|
-| doc_entiere | 40 | 0.471 | 0.750 | 20 | 0.571 | 0.061 | non jugé | 1.735 | 3.317 |
-| rag_top5 | 40 | 0.305 | 0.947 | 19 | 0.857 | 0.242 | non jugé | 0.837 | 1.391 |
-| sans_rag | 40 | 0.000 | 0.750 | 16 | 0.000 | 0.091 | non jugé | 1.564 | 2.188 |
+| doc_entiere | 40 | 0.471 | 0.750 | 20 | 0.571 | 0.061 | 0.600 (10 jugées) | 1.735 | 3.317 |
+| rag_top5 | 40 | 0.305 | 0.947 | 19 | 0.857 | 0.242 | 0.600 (10 jugées) | 0.837 | 1.391 |
+| sans_rag | 40 | 0.000 | 0.750 | 16 | 0.000 | 0.091 | 0.200 (10 jugées) | 1.564 | 2.188 |
 
 ## Symboles inventés (API qui n'existe pas)
 
