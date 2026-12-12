@@ -438,10 +438,31 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
      Le préremplissage de 1 000 tokens supplémentaires est négligeable sur la 4080.
 
   Avec 7 questions inexistantes, une seule question fait varier les refus justes de 14 points.
-- **Décision** (proposée, à valider par B) : k = 10 pour le RAG en un coup de l'agent (`rag_un_coup`) et
+- **Décision** : k = 10 pour le RAG en un coup de l'agent (`rag_un_coup`) et
   pour l'outil `rechercher`. C'est le moins de faux refus pour la même latence, et les refus justes restent
   à 7/7. `generation.jsonl` garde `rag_top5`, la configuration prévue pour le jugement V/F.
 - **Ce qui nous a surpris** : ajouter du contexte ne rend pas le modèle moins prudent sur les questions
   inexistantes, alors que c'était la crainte du point 2. Un seul passage ciblé le pousse au contraire à
   inventer une réponse (2 inexistantes sur 7 acceptées à k = 1). À k = 10, le symbole « inventé »
   `toolz.nop` vient d'une phrase mal formée (« REFUS : toolz.nop such function »).
+
+## 2026-12-12 · Membre B · Agent contre RAG en un coup (H3)
+- **Contexte** : 15 tâches × 5 essais (graines 0 à 4), `qwen3:4b-q4_K_M`, t = 0,4. Trois configurations :
+  - `seul` : l'énoncé seul, même prompt que le décodage ;
+  - `rag_un_coup` : l'énoncé et les 10 passages `symbole_rrf` trouvés pour cet énoncé, en un seul appel ;
+  - `agent` : boucle d'appels d'outils, d'au plus 8 étapes, avec 4 outils : `rechercher` (k = 10),
+    `signature`, `lister_membres` et `executer_python`. Ce dernier passe par le bac à sable, sans les tests
+    de la tâche.
+
+  Une tâche est réussie si le code final passe les tests cachés dans le bac à sable. Les trajectoires
+  sont dans `resultats/trajectoires/`.
+- **Hypothèse (H3 du livrable 1, écrite avant la mesure)** :
+  1. l'agent gagne au moins 15 points de pass@1 sur `rag_un_coup` ;
+  2. son pass^5 reste inférieur de plus de 20 points à son pass@1.
+- **Garde-fou (plan B du livrable 1)** : avant la mesure complète, essai sur 5 tâches. Si plus de 30 % des
+  appels d'outils sont invalides, on durcit les schémas et on renvoie les erreurs au modèle, et c'est noté
+  ici.
+- **Expérience** : `python scripts/lot5_taches.py`, puis
+  `python evaluer.py taches data/taches.jsonl resultats/taches.jsonl --rejouer --k 5`.
+- **Résultat** : à venir.
+- **Décision** : à venir.
