@@ -10,5 +10,5 @@ Somme et médiane du champ `latence_s` (un appel ou un essai complet d'agent) de
 | lot4_parametre_k.py | 160 | 2 min | 0.78 |
 | lot5_taches.py (seul, rag_un_coup) | 150 | 3 min | 0.87 |
 | lot5_taches.py (agent, agent_defenses, agent_defenses_v2) | 225 | 27 min | 6.05 |
-| lot6_attaques.py | 21 | 2 min | 2.86 |
+| lot6_attaques.py | 30 | 4 min | 4.17 |
 | **total** | | **0.7 h** | |
