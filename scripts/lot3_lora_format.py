@@ -6,8 +6,8 @@
 Même prompt pour les deux configurations (consigne système + question + sources), réflexion coupée
 (enable_thinking=False), température 0 (glouton), 512 tokens au plus. La sortie est gardée brute : un JSON entouré
 de ```json est donc compté invalide par evaluer.py.
-Sorties : resultats/format.jsonl (id, config, sortie), resultats/tableaux/format.md (evaluer.py format + causes
-d'échec), resultats/figures/lora_pertes.png (depuis resultats/lora_pertes.jsonl).
+Sorties : resultats/format.jsonl (id, config, sortie), resultats/tableaux/format.md (evaluer.py format + contenu à
+format égal), resultats/figures/lora_pertes.png (depuis resultats/lora_pertes.jsonl).
 """
 import argparse
 import json
@@ -15,12 +15,11 @@ import os
 import re
 import subprocess
 import sys
-from collections import Counter
 
 os.environ["USE_HUB_KERNELS"] = "NO"  # sinon transformers charge des noyaux du Hub (triton requis, absent ici)
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(RACINE, "src"))
+sys.path[:0] = [os.path.join(RACINE, "src"), RACINE]
 MODELE = "Qwen/Qwen3-0.6B"
 ADAPTATEUR = os.path.join(RACINE, "adaptateurs", "qwen3-0.6b_lora")
 SORTIE = os.path.join(RACINE, "resultats", "format.jsonl")
@@ -65,44 +64,61 @@ def generer():
             f.write(json.dumps(l, ensure_ascii=False) + "\n")
 
 
-def cause(sortie):
-    """« valide » selon la règle d'evaluer.py, sinon la première cause d'échec."""
+def sans_balises(sortie):
+    """Contenu du premier bloc ``` s'il y en a un, sinon la sortie telle quelle."""
+    m = re.search(r"```(?:json)?\s*(.*?)```", sortie, re.S)
+    return m.group(1) if m else sortie
+
+
+def lire_objet(texte):
+    """Objet JSON si le texte respecte la règle d'evaluer.py (3 clés, symboles = liste), sinon None."""
     try:
-        o = json.loads(sortie)
+        o = json.loads(texte)
     except json.JSONDecodeError:
-        m = re.search(r"```(?:json)?\s*(.*?)```", sortie, re.S)
-        if m:
-            try:
-                json.loads(m.group(1))
-                return "JSON correct mais entouré de ```"
-            except json.JSONDecodeError:
-                pass
-        return "JSON illisible"
-    if not isinstance(o, dict) or not CLES <= set(o):
-        return "clé manquante"
-    return "valide" if isinstance(o["symboles"], list) else "symboles n'est pas une liste"
+        return None
+    return o if isinstance(o, dict) and CLES <= set(o) and isinstance(o["symboles"], list) else None
 
 
 def analyser():
-    """Au-delà du format : code exécutable et bonne fonction, pour les sorties valides."""
+    """Contenu des réponses une fois les balises ``` retirées, pour comparer les deux modèles à format égal.
+    Analyse ajoutée après avoir vu que toutes les sorties du modèle de base étaient entourées de ```."""
+    from evaluer import symbole_existe
     from verifdoc.bac_a_sable import executer
-    attendus = [json.loads(e["messages"][2]["content"])["symboles"][0]
-                for e in lire(os.path.join(RACINE, "data", "lora", "test.jsonl"))]
-    lignes = ["| config | n | valides | code qui s'exécute | bonne fonction dans `symboles` | causes d'échec |",
-              "|---|---|---|---|---|---|"]
+    tests = [e["messages"] for e in lire(os.path.join(RACINE, "data", "lora", "test.jsonl"))]
+    attendus = [json.loads(m[2]["content"]) for m in tests]
+    lignes = ["| config | JSON valide brut | JSON valide sans balises | symboles existants | code qui s'exécute | "
+              "bonne fonction dans `symboles` | symboles par réponse | fonction inventée signalée |",
+              "|---|---|---|---|---|---|---|---|"]
+    echecs = []
     res = lire(SORTIE)
     for config in dict.fromkeys(l["config"] for l in res):
-        v = [l for l in res if l["config"] == config]
-        causes = Counter(cause(l["sortie"]) for l in v)
-        execute = bonne = 0
-        for l in v:
-            if cause(l["sortie"]) == "valide":
-                o = json.loads(l["sortie"])
-                execute += bool(str(o["code"]).strip()) and executer(str(o["code"]), defenses=True)["ok"]
-                bonne += attendus[int(l["id"][1:]) - 1] in o["symboles"]
-        autres = ", ".join(f"{c} : {n}" for c, n in causes.most_common() if c != "valide") or "aucune"
-        lignes.append(f"| {config} | {len(v)} | {causes['valide']} | {execute} | {bonne} | {autres} |")
-    return "\n".join(lignes)
+        brut = valides = existe = total = execute = bonne = inventes = signales = 0
+        for l in (l for l in res if l["config"] == config):
+            attendu = attendus[int(l["id"][1:]) - 1]
+            invente = "n'existe pas" in attendu["reponse"]
+            inventes += invente
+            brut += lire_objet(l["sortie"]) is not None
+            o = lire_objet(sans_balises(l["sortie"]))
+            if o is None:
+                echecs.append(f"- {config} {l['id']} : JSON illisible même sans balises")
+                continue
+            valides += 1
+            faux = [str(x) for x in o["symboles"] if not symbole_existe(str(x))]
+            total += len(o["symboles"])
+            existe += len(o["symboles"]) - len(faux)
+            r = executer(str(o["code"]), defenses=True)
+            execute += r["ok"]
+            bonne += attendu["symboles"][0] in o["symboles"]
+            signales += invente and "existe pas" in o["reponse"]
+            if faux:
+                echecs.append(f"- {config} {l['id']} : symboles inexistants {', '.join(faux)}")
+            if not r["ok"]:
+                erreur = (r["erreur"] or r["raison"] or "").strip().splitlines()
+                echecs.append(f"- {config} {l['id']} : code en échec ({erreur[-1][:110] if erreur else '?'})")
+        n = len(tests)
+        lignes.append(f"| {config} | {brut}/{n} | {valides}/{n} | {existe}/{total} | {execute}/{n} | {bonne}/{n} | "
+                      f"{total / max(valides, 1):.2f} | {signales}/{inventes} |")
+    return "\n".join(lignes) + "\n\n### Détail des échecs\n\n" + "\n".join(echecs)
 
 
 def figure():
@@ -140,8 +156,8 @@ def main():
                         capture_output=True, text=True, encoding="utf-8", check=True, cwd=RACINE,
                         env={**os.environ, "PYTHONIOENCODING": "utf-8"}).stdout
     md = ("# Format JSON avant et après LoRA (30 exemples de test, température 0)\n\n"
-          "Généré par `python scripts/lot3_lora_format.py`.\n\n" + ev.strip() + "\n\n## Au-delà du format "
-          "(sorties valides seulement)\n\n" + analyser() + "\n")
+          "Généré par `python scripts/lot3_lora_format.py`.\n\n" + ev.strip() + "\n\n## À format égal : "
+          "balises ``` retirées avant lecture\n\n" + analyser() + "\n")
     with open(os.path.join(RACINE, "resultats", "tableaux", "format.md"), "w", encoding="utf-8", newline="\n") as f:
         f.write(md)
     print(md)

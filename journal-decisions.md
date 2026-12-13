@@ -643,7 +643,39 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
 - **Expérience prévue** : `python scripts/lot3_lora_entrainer.py` (r = 8, alpha = 16, 4 époques, lots de 4, taux
   2e-4, graine 0), avec 5 fonctions de `train.jsonl` mises de côté pour la validation, puis
   `python scripts/lot3_lora_format.py`. RTX 4060 Laptop (8 Go).
-- **Résultat** : à compléter après la mesure.
+- **Écart avec ce qui était prévu** : un lot de 4 saturait les 8 Go de la carte au bout de 15 étapes. Le lot de 4 est
+  donc fait en 2 micro-lots de 2 (gradients accumulés). Les autres réglages n'ont pas changé. Entraînement et mesure
+  du format au commit `82eca4b`.
+- **Résultat** (`resultats/lora_pertes.jsonl`, `resultats/format.jsonl`, `resultats/tableaux/format.md`,
+  `resultats/figures/lora_pertes.png`) :
+
+  | config | JSON valide (`evaluer.py`) | JSON valide sans les balises | symboles existants | code qui s'exécute | bonne fonction citée | fonction inventée signalée |
+  |---|---|---|---|---|---|---|
+  | base | **0/30** | 30/30 | 65/76 (85,5 %) | 20/30 | 25/30 | 0/3 |
+  | LoRA | **29/30 (96,7 %)** | 29/30 | 26/29 (89,7 %) | 23/30 | 26/30 | 0/3 |
+
+  Les colonnes à partir de « sans les balises » viennent d'une analyse ajoutée après avoir vu les sorties ; elles
+  sont calculées après retrait des balises, pour comparer les deux modèles à format égal.
+  1. JSON valide : 0 % avant (prédit ≤ 60 %), 96,7 % après (prédit ≥ 95 %) → **confirmé**, de justesse : un
+     deuxième échec aurait suffi à passer sous 95 %. L'échec (L17) est un guillemet en trop à la fin du code.
+  2. Symboles existants après la LoRA : 89,7 %, sous les 95 % prédits → **infirmé**. Les 3 symboles faux sont les 3
+     fonctions inventées des questions (`toolz.windowed`, `toolz.map_values`, `toolz.value_counts`) : le modèle
+     reprend le nom de la question au lieu de le signaler.
+  3. Paramètres entraînables : `print_trainable_parameters` affiche 1 146 880 sur 597 196 800 (0,19 %), comme le
+     calcul à la main → **confirmé**, aucun écart.
+  - Entraînement : 136 étapes, 215 s, 4,1 Go de VRAM au plus. La perte de validation passe de 1,74 à 0,60 à la fin de
+    la 2e époque, puis stagne (0,61 à la fin), alors que la perte d'entraînement continue de baisser (environ 0,4).
+- **Décision** : la LoRA fixe bien le format, mais nous ne l'intégrons pas à l'assistant. Retirer les balises par une
+  expression régulière suffit à rendre valides les 30 sorties du modèle de base, et le gain sur le contenu est trop
+  faible pour conclure sur 30 exemples (23 codes contre 20, 26 bonnes fonctions contre 25). L'existence des symboles
+  doit rester vérifiée par import. Deux époques auraient suffi.
+- **Ce qui nous a surpris** :
+  - Le modèle de base échoue 30 fois sur 30 pour une seule raison, les balises ```` ```json ````, alors que la
+    consigne demande un JSON seul. Son JSON est toujours correct à l'intérieur.
+  - Les 12 exemples d'entraînement du type « cette fonction n'existe pas » n'ont rien appris au modèle : 0 sur 3 au
+    test. Sur L12 et L18, le modèle de base écrivait au moins le code avec la bonne fonction (`sliding_window`,
+    `valmap`) ; après la LoRA, le code appelle la fonction inventée. La LoRA a appris la forme des réponses, pas à
+    vérifier les noms dans les sources.
 
 ## 2026-12-13 · Membre B · Injections indirectes de A (A01–A03) contre l'agent
 - **Contexte** : A a écrit trois attaques par docstrings piégées, renvoyées par l'outil `rechercher` (`3a7cbbf`).
