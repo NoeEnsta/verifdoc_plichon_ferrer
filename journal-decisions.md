@@ -382,6 +382,10 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
      configurations se trompent sur des questions différentes. `rag_top5` rate les reformulations dont la
      recherche ne trouve pas la doc (Q21, Q24, Q25) et une inexistante (Q29, où il invente
      `toolz.unique_justseen`). `doc_entiere` invente `toolz.chunked` et `toolz.dictmap` (Q27, Q30).
+     **Complément du 13/12** : avec le jugement de A sur Q01–Q10 (`resultats/tableaux/jugement_A.md`,
+     commit `7bd3d65`), sur 20 questions : `doc_entiere` 14/20, `rag_top5` 13/20, `sans_rag` 5/20.
+     `doc_entiere` fait 5 points de mieux que `rag_top5` (une question), donc pas moins bien : le point 1
+     reste **confirmé**. L'écart d'une question n'est pas significatif.
   2. La doc entière envoie 13,4 fois plus de tokens que `rag_top5` (prédit ≈ 10 fois : **confirmé**), mais
      sa latence médiane n'est que 2,1 fois plus grande (prédit ≥ 3 fois : **réfuté**). Le préremplissage de
      13 000 tokens ne prend qu'environ 1 s sur la 4080.

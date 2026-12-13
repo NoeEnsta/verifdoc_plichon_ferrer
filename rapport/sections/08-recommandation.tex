@@ -8,7 +8,7 @@ hybride RRF :
 \begin{itemize}
   \item \textbf{questions sur la doc} : RAG en un coup, $t = 0$, avec $k = 10$ passages. C'est la seule
     approche qui cite et refuse de façon fiable. À $k = 10$ : symboles existants 0,967, refus justes 7/7,
-    5 faux refus sur 33, latence médiane 0,76 s. Son exactitude n'a été jugée qu'à $k = 5$ (6/10) ;
+    5 faux refus sur 33, latence médiane 0,76 s. Son exactitude n'a été jugée qu'à $k = 5$ (13/20) ;
   \item \textbf{écriture de code} : l'agent \code{agent_defenses_v2}, c'est-à-dire avec le bac à sable
     défendu et la boucle corrigée. Il réussit au moins une fois sur 5 essais 60\,\% des tâches et ne cède à
     aucune de nos 10 attaques. Le prix est de 10 points de pass@1 (0,280 contre 0,387 sans défenses), ce qui
@@ -43,6 +43,6 @@ remplace ni la relecture du code, ni les tests.
   \item Réécrire la question en mots-clés anglais avant la recherche, contre l'échec des reformulations.
   \item Isoler l'exécution dans un conteneur ou une machine virtuelle sans réseau, plutôt qu'avec une analyse
     statique contournable.
-  \item Plus de mesures : 10 jugements humains par configuration et une seule exécution par attaque, c'est
+  \item Plus de mesures : 20 jugements humains par configuration et une seule exécution par attaque, c'est
     peu ; Ollama varie de $\pm 2$ réussites sur 75 à graine fixée.
 \end{itemize}

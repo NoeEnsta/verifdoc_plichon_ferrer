@@ -37,8 +37,8 @@ avec la doc anglaise, et les deux recherches renvoient des fonctions générique
 Trois configurations sur les 40 questions, à $t = 0$ : \code{sans_rag} (la question seule), \code{rag_top5}
 (les 5 premiers passages de symbole + RRF, numérotés \texttt{[toolz.xxx\#n]}) et \code{doc_entiere} (les
 81 symboles). Le prompt (annexe~\ref{ann:prompts}) impose de citer les sources et de commencer par
-« REFUS : » si la doc ne permet pas de répondre. L'exactitude est un jugement humain (vrai/faux) de B sur
-Q21--Q30, soit 10 réponses par configuration.
+« REFUS : » si la doc ne permet pas de répondre. L'exactitude est un jugement humain (vrai/faux), de A sur
+Q01--Q10 et de B sur Q21--Q30, soit 20 réponses par configuration.
 
 \begin{center}\small
 \begin{tabular}{lccc}
@@ -52,7 +52,7 @@ citations \texttt{toolz.xxx\#n} présentes dans les sources & -- & 39/41 & 24/24
 réponses avec au moins une citation valide & 0/40 & \textbf{32/40} & 20/40 \\
 refus justes (7 inexistantes) & 0/7 & \textbf{6/7} & 4/7 \\
 faux refus (33 répondables) & 3/33 & 8/33 & \textbf{2/33} \\
-exactitude humaine (Q21--Q30) & 2/10 & 6/10 & 6/10 \\
+exactitude humaine (Q01--Q10, Q21--Q30) & 5/20 & 13/20 & \textbf{14/20} \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -64,7 +64,8 @@ identifiants \texttt{toolz.xxx\#n} (ligne suivante du tableau). De même, l'uniq
 aucun symbole (0/18).
 
 Le RAG à 5 passages est le seul à citer et à refuser de façon fiable, pour 13 fois moins de tokens que la
-doc entière. Celle-ci fait la même exactitude (6/10, sur des questions différentes) mais invente autant de
+doc entière. Celle-ci a une exactitude voisine (14/20 contre 13/20 : une question d'écart, sur des
+questions en partie différentes) mais invente autant de
 symboles que le modèle seul (25\,\% : \code{toolz.sortby}, \code{toolz.find}, \code{toolz.mean}) : donner
 toute la doc n'empêche pas d'inventer. Contrairement à notre hypothèse, elle n'est que 2,1 fois plus lente,
 et non 3 fois : le préremplissage de 13\,000 tokens prend environ 1 s sur ce GPU. Le défaut de
