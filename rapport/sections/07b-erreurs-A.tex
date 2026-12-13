@@ -1,13 +1,39 @@
-% Échecs de A (Noé) : au moins 8 lignes, même format que le tableau de B (section 07-erreurs.tex).
-% Décommenter le tableau et remplir une ligne par échec :
-%   A1 & tokenisation & échec observé & cause & correction testée ou argumentée \\
-%
-% \begin{center}\footnotesize
-% \begin{tabularx}{\textwidth}{@{}l l Y Y Y@{}}
-% \toprule
-% \# & catégorie & échec observé & cause & correction \\
-% \midrule
-% A1 & ... & ... & ... & ... \\
-% \bottomrule
-% \end{tabularx}
-% \end{center}
+% Échecs de A (Noé) : version courte de rapport/erreurs_A.md, même format que le tableau de B (07-erreurs.tex).
+\begin{center}\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l Y Y Y@{}}
+\toprule
+\# & catégorie & échec observé & cause & correction \\
+\midrule
+A1 & génération & Q03 : \code{left_default} au lieu de \code{right_default} pour une jointure externe gauche
+  (\code{rag_top5}, \code{doc_entiere}) & la doc ne montre que la jointure complète ; « gauche » est associé à
+  \code{left} & argumentée : ajouter un exemple de jointure gauche au corpus \\
+A2 & génération & Q08 : \code{KeyError} annoncée, \code{get_in} renvoie \code{None} ; \code{sans_rag} répond
+  juste & le modèle inverse « unless \code{no_default} is specified » & changer $k$ ne suffit pas (testé :
+  1, 3, 10) ; argumentée : faire exécuter l'appel par l'agent \\
+A3 & recherche & Q02 : \code{rag_top5} refuse et nie le paramètre \code{factory} de \code{merge} & passage
+  retrouvé, mais \code{factory} absent de sa doc (\code{**kwargs}) & testée : $k = 10$ donne \code{factory} \\
+A4 & génération & Q20 : \code{get} renverrait \code{__no__default__} ; il lève \code{KeyError} & valeur
+  technique de la signature prise pour un résultat & testée : $k = 10$ donne \code{KeyError} \\
+A5 & génération & Q16, Q19 : « REFUS » puis « ne lève pas d'exception » ; \code{first} et \code{peek} lèvent
+  \code{StopIteration} & la doc ne décrit pas le cas vide, le modèle comble le trou & changer $k$ ne suffit pas
+  (testé : 1, 3, 10) ; argumentée : faire exécuter l'appel \\
+A6 & génération & Q14 : \code{drop(5, [1, 2])} donnerait \code{[1, 2]} au lieu de \code{[]} ; \code{sans_rag}
+  répond juste & cas limite absent de la doc, mauvais raisonnement & argumentée : faire exécuter l'appel \\
+A7 & génération & LoRA, L12, L18, L25 : reprend \code{toolz.windowed}, \code{toolz.map_values},
+  \code{toolz.value_counts}, inexistants & 11 exemples de ce type à l'entraînement : la forme est apprise, pas la
+  vérification & testée pour la détection : l'import repère les 3 noms \\
+A8 & génération & LoRA, L17 : JSON invalide (guillemet en trop) ; L09, L23 : parenthèse oubliée dans le code &
+  décodage libre, sans garantie de syntaxe & argumentée : décodage contraint par schéma (L17), relance si le code
+  ne compile pas \\
+A9 & tokenisation & 12 paires sur 27 : le nom inventé bat le vrai, \code{map_values} ($-9{,}87$) contre
+  \code{valmap} ($-16{,}02$) & noms contractés rares, style Python courant préféré & la moyenne par token ne
+  change rien (testé : 12/27) ; vérifier par import \\
+A10 & génération & T01 : 0 réussite sur 55 essais, 11 configurations & les 55 codes écrivent \code{defaut=None} :
+  « non fourni » et « \code{None} » sont confondus & argumentée : le préciser dans l'énoncé \\
+A11 & génération & T05, \code{seul} (0/5) : \code{partition} perd le dernier lot, \code{sliding_window} chevauche &
+  sans la doc, le modèle ne pense pas à \code{partition_all} & testée : \code{rag_un_coup}, 5/5 \\
+A12 & génération & T04, \code{rag_un_coup} (0/5) : clés filtrées, mais valeurs non mises au carré & le modèle
+  s'arrête à la première fonction trouvée & testée : l'agent, qui exécute son code, 3/5 \\
+\bottomrule
+\end{tabularx}
+\end{center}
