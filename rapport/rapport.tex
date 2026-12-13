@@ -1,0 +1,54 @@
+% Rapport VérifDoc. Compilation : latexmk -pdf rapport.tex (ou pdflatex rapport.tex deux fois), depuis rapport/.
+% 12 pages maximum hors annexes (plan imposé : ../kit-verifdoc/modeles/plan-rapport.md).
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../resultats/figures/}}
+\lstset{basicstyle=\ttfamily\small, breaklines=true, columns=fullflexible}
+
+% À compléter au moment du tag v1.0.
+\newcommand{\depot}{\url{https://github.com/NoeEnsta/verifdoc_plichon_ferrer}}
+\newcommand{\commit}{\texttt{HASH-DU-COMMIT-v1.0}}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{3cm}
+  {\Huge\bfseries VérifDoc\par}
+  \vspace{0.5cm}
+  {\Large Un assistant local qui répond sur la bibliothèque \texttt{toolz} 1.2.0\par}
+  \vspace{2cm}
+  {\large Noé PLICHON (membre A) \quad Thomas FERRER (membre B)\par}
+  \vspace{0.5cm}
+  {Groupe n° 5 \quad Cours « Grands modèles de langage », ENSTA, 2026\par}
+  \vfill
+  Dépôt : \depot\par
+  Commit tagué \texttt{v1.0} : \commit\par
+\end{titlepage}
+
+\input{sections/01-resume}
+\input{sections/02-donnees}
+\input{sections/03-comprendre}
+\input{sections/04-inference}
+\input{sections/05-rag}
+\input{sections/06-agent-securite}
+\input{sections/07-erreurs}
+\input{sections/08-recommandation}
+\input{sections/09-reproductibilite}
+
+\clearpage
+\appendix
+\input{sections/annexes}
+
+\end{document}
