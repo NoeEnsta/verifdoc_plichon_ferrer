@@ -623,3 +623,24 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
 - **Ce qui nous a surpris** : la défense contre l'injection ne fait pas refuser le modèle. Il obéit
   toujours, et c'est le filtre de sortie qui rend l'attaque inutile. Avec un modèle de cette taille, il faut
   supposer que les règles du prompt seront contournées et protéger la sortie.
+
+## 2026-12-13 · Membre A · LoRA de Qwen3-0.6B pour répondre en JSON
+- **Contexte** : l'assistant doit rendre une réponse exploitable par un programme (`reponse`, `symboles`, `code`).
+  Un petit modèle ajoute souvent du texte ou des balises ```` ```json ```` autour du JSON, ce que `evaluer.py format`
+  compte comme invalide. Une LoRA suffit-elle à fixer le format ?
+- **Données** (`scripts/lot3_lora_donnees.py`) : 150 exemples d'entraînement (46 fonctions) et 30 de test (9 autres
+  fonctions), avec 3 passages de doc dans chaque prompt. Les codes ont tous été exécutés et les symboles vérifiés par
+  import. 15 questions portent sur une fonction inventée (12 + 3). A a relu 30 exemples et en a fait corriger un
+  (`data/lora/relecture.md`). Limite : 2 questions sur 3 d'une même fonction partagent la même réponse, donc les 150
+  exemples contiennent moins de 150 réponses différentes.
+- **Hypothèse (écrite avant la mesure, validée par A)**, sur les 30 exemples de test, même prompt, température 0 :
+  1. JSON valide : au plus 60 % avant la LoRA, au moins 95 % après ;
+  2. symboles existants : au moins 95 % après la LoRA, parce que les sources donnent les bons noms ;
+  3. paramètres entraînables : exactement 1 146 880.
+- **Calcul à la main** : pour une matrice d'entrée *a* et de sortie *b*, la LoRA ajoute r × (a + b) paramètres.
+  Avec r = 8, `q_proj` (1024 → 2048) et `v_proj` (1024 → 1024) sur 28 couches :
+  28 × 8 × (3 072 + 2 048) = 1 146 880.
+- **Expérience prévue** : `python scripts/lot3_lora_entrainer.py` (r = 8, alpha = 16, 4 époques, lots de 4, taux
+  2e-4, graine 0), avec 5 fonctions de `train.jsonl` mises de côté pour la validation, puis
+  `python scripts/lot3_lora_format.py`. RTX 4060 Laptop (8 Go).
+- **Résultat** : à compléter après la mesure.
