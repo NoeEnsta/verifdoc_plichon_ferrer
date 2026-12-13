@@ -1,4 +1,4 @@
-% Rapport VérifDoc. Compilation : latexmk -pdf rapport.tex (ou pdflatex rapport.tex deux fois), depuis rapport/.
+﻿% Rapport VérifDoc. Compilation : latexmk -pdf rapport.tex (ou pdflatex rapport.tex deux fois), depuis rapport/.
 % 12 pages maximum hors annexes (plan imposé : ../kit-verifdoc/modeles/plan-rapport.md).
 \documentclass[11pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
@@ -9,12 +9,26 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{microtype}
+\emergencystretch=2em
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage[hidelinks]{hyperref}
 
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{enumitem}
+\setlist{itemsep=1pt,topsep=3pt,parsep=0pt}
+
 \graphicspath{{../resultats/figures/}}
-\lstset{basicstyle=\ttfamily\small, breaklines=true, columns=fullflexible}
+\lstset{basicstyle=\ttfamily\footnotesize, breaklines=true, columns=fullflexible, keepspaces=true,
+  upquote=true, literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {â}{{\^a}}1 {ç}{{\c c}}1
+  {ù}{{\`u}}1 {û}{{\^u}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {É}{{\'E}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1}
+% \code{...} : code ou nom de fichier, soulignés compris (pas de # : écrire \texttt{toolz.x\#0}).
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.1}
 
 % À compléter au moment du tag v1.0.
 \newcommand{\depot}{\url{https://github.com/NoeEnsta/verifdoc_plichon_ferrer}}

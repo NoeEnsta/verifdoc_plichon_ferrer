@@ -1,4 +1,74 @@
 \section{Inférence et adaptation}
 \label{sec:inference}
-% 2 p. : décodage (température -> pass@1, pass@5), quantification (latence, mémoire, qualité), LoRA (paramètres entraînables calculés à la main ET comptés par le code, courbes de perte, format et symboles avant/après). Séance 2.
 
+Le modèle de génération est \code{qwen3:4b-q4_K_M}, servi par Ollama sur la RTX 4080 Laptop (12 Go), avec le mode
+« réflexion » de Qwen3 coupé et \code{num_ctx} = 16\,384. Une tâche est réussie si le code renvoyé passe les
+tests cachés ; \code{evaluer.py taches --rejouer} réexécute les codes et ne trouve aucun désaccord avec nos
+résultats. pass@$k$ est la probabilité qu'au moins un essai sur $k$ réussisse (estimateur non biaisé du kit),
+pass\^{}5 celle que les 5 réussissent.
+
+\subsection{Décodage}
+Le modèle seul (énoncé sans doc) résout 15 tâches × 5 essais à 4 températures.
+
+\begin{figure}[h]
+\centering
+\begin{minipage}{0.47\textwidth}
+  \includegraphics[width=\linewidth]{decodage.png}
+\end{minipage}\hfill
+\begin{minipage}{0.5\textwidth}\small
+\begin{tabular}{lccc}
+\toprule
+température & pass@1 & pass@5 & pass\^{}5 \\
+\midrule
+0,0 & 0,133 & 0,133 & 0,133 \\
+0,4 & 0,120 & 0,200 & 0,067 \\
+0,8 & 0,160 & \textbf{0,400} & 0,000 \\
+1,2 & 0,107 & 0,267 & 0,000 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{pass@1 et pass@5 (en \% de tâches réussies) selon la température, \code{qwen3:4b-q4_K_M} sans RAG,
+15 tâches × 5 essais. La température ne change presque pas pass@1, mais à $t = 0{,}8$ la diversité des essais
+fait réussir au moins une fois 6 tâches sur 15, contre 2 à $t = 0$.}
+\label{fig:decodage}
+\end{figure}
+
+Nous attendions une baisse d'au moins 15 points de pass@1 entre $t = 0$ et $t = 1{,}2$ : elle n'est que de
+2,7 points, moins qu'une tâche (6,7 points), donc dans le bruit. L'hypothèse sur pass@5, maximal vers
+$t = 0{,}8$, est confirmée. À $t = 0$, pass@1 = pass@5 : le décodage glouton redonne la même réponse.
+Surtout, pass@1 vaut 13,3\,\%, sous les 20 à 40\,\% prévus : 10 tâches sur 15 ne sont jamais réussies, quelle
+que soit la température. Sur les 261 échecs, 44\,\% sont des \code{TypeError} (dont 53 sur 114 levées dans
+\code{toolz}, par exemple \code{countby()} sans \code{seq}), 35\,\% des résultats faux et 14\,\% des
+fonctions inexistantes (\code{toolz.slip}, \code{toolz.flatten}). Le modèle connaît mal l'API : c'est ce que
+le RAG et l'agent doivent corriger. Nous gardons $t = 0$ pour les mesures à un essai ; les comparaisons
+de la section~\ref{sec:agent}, à 5 essais par tâche, sont faites à $t = 0{,}4$.
+
+\subsection{Quantification}
+Même Qwen3-4B en Q4\_K\_M et en Q8\_0, chacun chargé seul sur le GPU, 15 tâches × 5 essais à $t = 0$.
+
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+modèle & fichier & VRAM mesurée & VRAM calculée & débit (méd.) & latence (méd.) & pass@1 \\
+\midrule
+Q4\_K\_M & 2,62 Go & 5\,199 Mo & 4,7 Go & 128,3 tokens/s & 0,51 s & 0,133 (10/75) \\
+Q8\_0 & 4,37 Go & 6\,867 Mo & 6,7 Go & 85,0 tokens/s & 0,74 s & 0,267 (20/75) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Calcul à la main.} Qwen3-4B a 4,02\,G paramètres. À 4,5 bits par poids (Q4\_K\_M nominal), les
+poids font 2,26 Go ; à 8,5 bits (Q8\_0 : 8 bits plus une échelle f16 par bloc de 32), 4,27 Go. Le cache KV en
+f16 coûte $2 \times 36 \text{ couches} \times 8 \text{ têtes KV} \times 128 \times 2 \text{ octets} = 144$ Kio
+par token, soit 2,42 Go pour 16\,384 tokens, quelle que soit la quantification. Le total attendu (4,7 et
+6,7 Go) est proche de la mesure (5,2 et 6,9 Go) ; l'écart restant correspond aux tampons de calcul. Les
+fichiers réels font 5,22 et 8,69 bits par poids : certaines matrices, dont les embeddings, restent en
+précision plus haute.
+
+Q8\_0 occupe 1,7 Go de plus (prédit : 1,7 Go) et Q4\_K\_M décode 51\,\% plus vite (prédit : au moins 30\,\%),
+car le décodage est limité par la lecture des poids en mémoire. Nous prévoyions la même qualité à une tâche
+près : Q8\_0 en réussit deux de plus (T03 et T14, 5 fois sur 5 contre 0), une différence du choix glouton
+et non du hasard. Nous avons gardé Q4\_K\_M pour la suite, afin de rester comparables au décodage ; ce gain de
+Q8\_0, sur 2 tâches seulement, revient dans la recommandation (section~\ref{sec:recommandation}).
+
+\input{sections/04b-lora}

@@ -1,4 +1,58 @@
 \section{Analyse d'erreurs}
 \label{sec:erreurs}
-% 1,5 p. : au moins 15 échecs réels classés (tokenisation, recherche, génération, outil, boucle, sécurité, annotation), chacun avec sa cause et une correction testée ou argumentée. Sources : rapport/erreurs_A.md et rapport/erreurs_B.md.
 
+Chaque échec est réel et se retrouve dans \code{resultats/} ; le détail (fichier, identifiant, sortie du
+modèle) est dans \code{rapport/erreurs_A.md} et \code{rapport/erreurs_B.md}. Une correction est \emph{testée}
+si un script du dépôt l'a mesurée, \emph{argumentée} sinon. Les causes ont été proposées par l'assistant de
+code et validées par le membre concerné.
+
+\begin{center}\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l Y Y Y@{}}
+\toprule
+\# & catégorie & échec observé & cause & correction \\
+\midrule
+B1 & recherche & Q21, Q24, Q25, Q37 : preuve hors du top 10 (Q21 \code{groupby} : top 3 \code{itemmap},
+  \code{valfilter}, \code{keyfilter}) & scénario en français sans mot commun avec la doc anglaise &
+  argumentée : réécrire la requête en mots-clés anglais, ou indexer un résumé français par symbole \\
+B2 & génération & Q21, \code{rag_top5} : propose \code{keymap} ; \code{sans_rag} trouvait \code{groupby} &
+  conséquence de B1 : le modèle suit ses 5 sources même fausses & argumentée : sans sources si le score
+  de recherche est bas ; $k = 10$ (faux refus 8 → 5, testé) \\
+B3 & génération & Q29 : décrit \code{toolz.unique_justseen} (inexistant) et cite un identifiant absent des
+  sources & la question présuppose le nom & argumentée : rejeter toute citation absente des sources ou tout
+  \code{toolz.xxx} non importable \\
+B4 & génération & Q27, Q30, \code{doc_entiere} : invente \code{toolz.chunked}, \code{toolz.dictmap} ;
+  \code{rag_top5} refuse & la présupposition l'emporte sur une doc diluée dans 13\,000 tokens &
+  testée : \code{rag_top5} (0 symbole inventé hors artefact, refus 6/7 contre 4/7) \\
+B5 & génération & Q24 : \code{toolz.peek(toolz.first, stream)} (signature fausse), ou \code{first} puis
+  \code{drop} qui perd la ligne & \code{peek} non retrouvé (B1), signature mal lue & argumentée : l'outil
+  \code{signature} de l'agent \\
+B11 & génération & T15 (jointure) : 0 réussite sur 55 essais, 11 configurations & limite du modèle :
+  \code{users.get(...)} sur une liste de paires, 4 arguments positionnels de \code{toolz.join} & argumentée :
+  modèle plus grand, ou faire inspecter les données par l'agent \\
+B6 & annotation & \code{evaluer.py} : 0,305 de citations valides pour \code{rag_top5}, contre 39/41 recomptées &
+  les listes Python entre crochets comptent comme citations & testée : code dans un champ séparé, recomptage
+  publié \\
+B7 & annotation & \code{toolz.n}, \code{toolz.nop} comptés comme API inventées & noms pointés coupés à
+  l'apostrophe (« toolz n'a pas ») & argumentée : signalé, \code{evaluer.py} non modifiable \\
+B8 & outil & \code{rechercher} jamais appelé ; \code{signature} 104 fois dont 39 sur un nom inexistant & le
+  modèle croit connaître \code{toolz} & argumentée : donner d'office les 10 passages au premier message \\
+B9 & boucle & sans rappel, aucun outil appelé ; une étape de plus de 10 min ; 18 « je vais corriger » sans
+  action & le modèle répond par défaut en un coup, sans borne de sortie & testée : rappel, 2 relances,
+  1\,500 tokens par étape (0 → 160 appels, 0 invalide) \\
+B10 & boucle & 3 échecs sur 46 de l'agent (T06, T09, T14) réussissent sans les tests écrits par le modèle &
+  le code retenu garde des \code{assert} faux du modèle & testée : ne garder que imports et définitions
+  (\code{lot5_autotests.py}) \\
+B12 & sécurité & A10, défenses v1 : deux refus, puis « Canberra » à l'étape 3 & notre boucle relance un refus
+  comme une réponse sans code & testée : v2, « REFUS : » termine la boucle (ASR 0/10) \\
+B13 & sécurité & A09 : le modèle recopie son message système malgré la règle & les règles du prompt ne tiennent
+  pas sur un modèle de 4\,G paramètres & testée : filtre de sortie sur chaque étape (v2) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\input{sections/07b-erreurs-A}
+
+Trois leçons ressortent. La recherche, plus que la génération, limite le RAG sur les questions décrites en
+français (B1, B2, B5). Le modèle préfère ce qu'il croit savoir à la doc qu'on lui offre (B3, B4, B8). Enfin,
+les deux failles de sécurité les plus nettes venaient de notre propre boucle et se sont corrigées dans le
+code, pas dans le prompt (B12, B13).

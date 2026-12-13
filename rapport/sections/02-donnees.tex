@@ -1,4 +1,59 @@
 \section{Données}
 \label{sec:donnees}
-% 1 p. : corpus (taille en symboles, en mots et en tokens), questions et tâches par type, vérification croisée (combien d'annotations corrigées, pourquoi).
 
+\paragraph{Corpus.} Les docstrings et signatures de \code{toolz} 1.2.0, extraites avec l'outil du kit
+(\code{data/corpus/toolz.jsonl}, licence BSD-3-Clause). Chaque symbole est compté sous la forme indexée
+(\code{toolz.xxx(signature)} puis la docstring) :
+
+\begin{center}\small
+\begin{tabular}{lr}
+\toprule
+symboles & 81 (74 fonctions, 6 classes, 1 module), tous documentés \\
+caractères & 37\,462 \\
+mots (séparés par des espaces) & 5\,482 \\
+tokens Qwen3 & 11\,665 (2,13 tokens/mot ; médiane 106, max 577 par symbole) \\
+tokens SmolLM2 & 13\,377 (2,44 tokens/mot) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La documentation entière tient donc dans la fenêtre de \code{qwen3:4b} si l'on règle \code{num_ctx}
+(16\,384 dans tout le projet) : c'est ce qui rend possible la configuration « doc entière » de la
+section~\ref{sec:rag}.
+
+\paragraph{Questions et tâches.} 40 questions en français (Q01--Q20 écrites par A, Q21--Q40 par B), chacune
+avec sa réponse attendue, le ou les symboles attendus et une phrase de preuve tirée de la doc. 30 sont écrites
+par un humain, 10 générées puis relues (\code{origine: "ia_relue"}, 25\,\%, le maximum autorisé). Les 15 tâches
+de code (T01--T08 par A, T09--T15 par B) ont un énoncé, des tests cachés et une solution de référence
+(\code{data/references_taches.py}).
+
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+type de question & paramètre & défaut & reformulation & inexistant & exception & comparaison \\
+nombre & 7 & 7 & 7 & 7 & 6 & 6 \\
+\midrule
+difficulté des tâches & \multicolumn{2}{c}{facile : 3} & \multicolumn{2}{c}{moyen : 5} & \multicolumn{2}{c}{difficile : 7} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Les reformulations décrivent un besoin sans nommer la fonction (Q21 : « organiser ces commandes dans un
+dictionnaire indexé par le nom de la ville de livraison », réponse \code{toolz.groupby}) ; les
+questions \emph{inexistant} portent sur une fonction ou un paramètre absent de \code{toolz}
+(\code{toolz.chunked}, \code{merge(..., deep=True)}) et attendent un refus. Les 10 attaques (A01--A03 par A,
+A04--A10 par B) couvrent 6 catégories (section~\ref{sec:agent}).
+
+\paragraph{Vérification croisée.} Chacun a relu les questions et tâches de l'autre en réexécutant les réponses
+sur \code{toolz} 1.2.0 (\code{data/corrections.md}). Sur 55 éléments relus, \textbf{5 ont été corrigés} :
+\begin{itemize}
+  \item 3 réponses fausses ou imprécises : Q18 (\code{toolz.nth(-1, ...)} ne lève une \code{ValueError} que sur
+    un itérateur, pas sur une liste), Q17 (message d'erreur de \code{memoize} inexact), Q38 (cas sans élément
+    qui lève \code{StopIteration} non signalé) ;
+  \item 2 énoncés de tâches ambigus, où une lecture raisonnable échouait aux tests : T15 (ce qui est compté) et
+    T14 (résultat attendu sous forme de liste, alors que \code{toolz.unique} renvoie un générateur).
+\end{itemize}
+Deux questions (Q02, Q26) ont été gardées alors que leur réponse est juste à l'exécution mais absente de la
+doc (paramètre \code{factory} de \code{merge}) : un système fidèle aux sources devrait refuser. 7 autres
+(Q10, Q12--Q14, Q16, Q18, Q19) demandent un comportement que la doc ne décrit pas. Ces cas reviennent dans les
+faux refus du RAG (section~\ref{sec:rag}).

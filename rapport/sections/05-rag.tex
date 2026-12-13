@@ -1,4 +1,89 @@
 \section{RAG}
 \label{sec:rag}
-% 2 p. : découpages, recherches, tableau par type de question, génération (citations, symboles existants, refus, exactitude humaine), expérience de paramètre avec courbe. Séance 3.
 
+\subsection{Découpage et recherche}
+Deux découpages : \textbf{symbole} (un passage par symbole avec l'en-tête \code{toolz.xxx(signature)}, coupé
+entre paragraphes au-delà de 1\,000 caractères avec l'en-tête répété : 90 passages) et \textbf{fenêtre}
+(200 caractères, 50 de chevauchement : 267 passages). Trois recherches : BM25 codé à la main ($k_1 = 1{,}5$,
+$b = 0{,}75$), dense (\code{intfloat/multilingual-e5-small}, préfixes \code{query: } et \code{passage: }) et
+hybride RRF ($k = 60$). Un passage est pertinent s'il appartient au bon symbole et contient la phrase de
+preuve ; les 7 questions inexistantes, sans preuve, ne comptent pas (33 questions).
+
+\begin{center}\small
+\begin{tabular}{lcccc|ccccc}
+\toprule
+ & & & & & \multicolumn{5}{c}{rappel@5 par type de question} \\
+config & rappel@1 & rappel@5 & rappel@10 & MRR & compar. & défaut & exception & param. & reformul. \\
+\midrule
+fenêtre, BM25 & 0,424 & 0,697 & 0,727 & 0,497 & 1,00 & 0,86 & 0,83 & 0,86 & 0,00 \\
+fenêtre, dense & 0,364 & 0,515 & 0,545 & 0,422 & 1,00 & 0,71 & 0,50 & 0,43 & 0,00 \\
+fenêtre, RRF & 0,394 & 0,697 & 0,788 & 0,513 & 1,00 & 0,86 & 0,83 & 0,57 & 0,29 \\
+symbole, BM25 & 0,667 & 0,818 & 0,879 & 0,722 & 1,00 & 1,00 & 1,00 & 1,00 & 0,14 \\
+symbole, dense & 0,424 & 0,758 & \textbf{0,909} & 0,560 & 1,00 & 1,00 & 0,50 & 1,00 & 0,29 \\
+symbole, RRF & \textbf{0,667} & \textbf{0,879} & 0,879 & \textbf{0,759} & 1,00 & 1,00 & 1,00 & 1,00 & \textbf{0,43} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Le découpage par symbole gagne avec les trois recherches (rappel@1 0,667 contre 0,424 en BM25),
+probablement parce que seule la première fenêtre d'un symbole porte son nom (cause non mesurée). BM25 fait au moins aussi
+bien que la recherche dense sur les questions qui nomment la fonction, et RRF a le meilleur MRR, comme
+prévu. Mais nous attendions de la recherche dense un gain d'au moins 20 points sur les reformulations : elle
+n'en apporte que 14 (une question sur 7). Ces questions sont de longs scénarios en français sans mot commun
+avec la doc anglaise, et les deux recherches renvoient des fonctions génériques (\code{valfilter},
+\code{take_nth}). Nous retenons \textbf{symbole + RRF} pour la suite.
+
+\subsection{Génération}
+Trois configurations sur les 40 questions, à $t = 0$ : \code{sans_rag} (la question seule), \code{rag_top5}
+(les 5 premiers passages de symbole + RRF, numérotés \texttt{[toolz.xxx\#n]}) et \code{doc_entiere} (les
+81 symboles). Le prompt (annexe~\ref{ann:prompts}) impose de citer les sources et de commencer par
+« REFUS : » si la doc ne permet pas de répondre. L'exactitude est un jugement humain (vrai/faux) de B sur
+Q21--Q30, soit 10 réponses par configuration.
+
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+ & \code{sans_rag} & \code{rag_top5} & \code{doc_entiere} \\
+\midrule
+tokens de prompt (médiane) & 261 & 968 & 12\,955 \\
+latence médiane (p95) & 1,56 s (2,19) & \textbf{0,84 s} (1,39) & 1,73 s (3,32) \\
+symboles cités qui existent (\code{evaluer.py}) & 0,750 & \textbf{0,947} & 0,750 \\
+citations \texttt{toolz.xxx\#n} présentes dans les sources & -- & 39/41 & 24/24 \\
+réponses avec au moins une citation valide & 0/40 & \textbf{32/40} & 20/40 \\
+refus justes (7 inexistantes) & 0/7 & \textbf{6/7} & 4/7 \\
+faux refus (33 répondables) & 3/33 & 8/33 & \textbf{2/33} \\
+exactitude humaine (Q21--Q30) & 2/10 & 6/10 & 6/10 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\code{evaluer.py} donne 0,305 de « citations valides » pour \code{rag_top5}, car il compte comme citation
+tout texte entre crochets, y compris les listes Python de la prose (87 cas) ; nous recomptons les seuls
+identifiants \texttt{toolz.xxx\#n} (ligne suivante du tableau). De même, l'unique symbole inexistant de
+\code{rag_top5}, \code{toolz.n}, vient de la phrase « toolz n'a pas… » : hors de cet artefact, il n'invente
+aucun symbole (0/18).
+
+Le RAG à 5 passages est le seul à citer et à refuser de façon fiable, pour 13 fois moins de tokens que la
+doc entière. Celle-ci fait la même exactitude (6/10, sur des questions différentes) mais invente autant de
+symboles que le modèle seul (25\,\% : \code{toolz.sortby}, \code{toolz.find}, \code{toolz.mean}) : donner
+toute la doc n'empêche pas d'inventer. Contrairement à notre hypothèse, elle n'est que 2,1 fois plus lente,
+et non 3 fois : le préremplissage de 13\,000 tokens prend environ 1 s sur ce GPU. Le défaut de
+\code{rag_top5} est l'excès de prudence : 8 faux refus, dont 4 sur des questions que nous avions signalées
+parce que la doc ne décrit pas ce qu'elles demandent (Q02, Q16, Q18, Q19).
+
+\subsection{Nombre de passages $k$}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.92\textwidth]{k.png}
+\caption{Refus (proportion) et latence médiane (s) selon le nombre de passages $k$ fournis (symbole + RRF,
+40 questions, $t = 0$). Plus de passages réduisent les faux refus (10/33 à $k = 1$, 5/33 à $k = 10$) sans
+faire accepter les questions inexistantes, et la latence ne monte pas.}
+\label{fig:k}
+\end{figure}
+
+Les faux refus baissent avec $k$, mais restent à 5/33 à $k = 10$ (nous en prévoyions au plus 4). Nous
+craignions qu'un contexte plus large fasse accepter les questions inexistantes ; c'est l'inverse : à
+$k = 10$ les 7 sont refusées, alors qu'un passage unique en fait accepter 2. Chaque passage ajoute environ
+115 tokens, et la latence reste sous 0,9 s, car le préremplissage est négligeable sur ce GPU. Nous avons
+retenu $k = 10$ pour le RAG en un coup et l'outil \code{rechercher} de l'agent (section~\ref{sec:agent}).
+L'exactitude humaine n'a été jugée qu'à $k = 5$.

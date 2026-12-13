@@ -1,4 +1,27 @@
 \section{Résumé}
 \label{sec:resume}
-% ½ page : le problème, le système, 3 chiffres clés, la recommandation.
 
+\textbf{Le problème.} Un petit modèle de langage local connaît mal l'API d'une bibliothèque Python : sans aide,
+\code{qwen3:4b} n'écrit un code correct que pour 13\,\% des essais sur nos 15 tâches \code{toolz}, et il invente
+des fonctions (\code{toolz.slip}, \code{toolz.flatten}). Un assistant qui exécute son propre code est en outre
+une surface d'attaque.
+
+\textbf{Le système.} VérifDoc répond en français sur \code{toolz} 1.2.0 avec \code{qwen3:4b-q4_K_M} sur un
+GPU portable. Un RAG (un passage par symbole, recherche hybride BM25 et dense) fournit les passages à citer ;
+la réponse commence par « REFUS : » quand la doc ne permet pas de répondre. Pour le code, un agent à 4 outils
+cherche, vérifie les signatures et teste dans un bac à sable défendu.
+
+\textbf{Trois chiffres.}
+\begin{itemize}
+  \item Avec 5 passages, 94,7\,\% des symboles cités existent, contre 75\,\% sans RAG \emph{et} avec la doc
+    entière dans le contexte ; les 7 questions sur des fonctions inexistantes sont refusées à $k = 10$.
+  \item L'agent réussit 38,7\,\% des essais au premier coup, contre 32,0\,\% au RAG en un coup et 14,7\,\% au
+    modèle seul.
+  \item Les défenses font passer le taux de succès de nos 10 attaques de 6/10 à 0/10, pour un pass@1 de
+    l'agent de 28,0\,\%.
+\end{itemize}
+
+\textbf{Recommandation.} Le RAG à 10 passages pour les questions et l'agent défendu pour le code, réservés à
+un développeur qui relit et teste : 72\,\% des essais de code échouent encore au premier coup, et le bon
+passage n'est retrouvé que pour 3 questions sur 7 qui ne nomment pas la fonction.
+% Recommandation : PROPOSITION À VALIDER PAR B (même texte que la section 8).

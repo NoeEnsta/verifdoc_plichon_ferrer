@@ -1,4 +1,39 @@
 \section{Reproductibilité}
 \label{sec:reproductibilite}
-% ½ p. : pour CHAQUE tableau et figure, la commande exacte qui le régénère (voir scripts/reproduire.py et resultats/tableaux/reproduire.md).
 
+\code{python scripts/reproduire.py --rapide} régénère tous les tableaux et figures à partir de \code{resultats/},
+sans modèle de langage, en 4,0 min sur notre machine (\code{resultats/tableaux/reproduire.md}) ;
+\code{--complet} relance les 14 scripts de mesure (au moins 0,7 h de temps de modèle, plus les chargements).
+Chaque chiffre se retrouve avec les commandes ci-dessous, lancées depuis la racine du dépôt.
+
+\begin{center}\footnotesize
+\begin{tabularx}{\textwidth}{@{}l Y@{}}
+\toprule
+tableau ou figure & commande \\
+\midrule
+§\ref{sec:donnees} corpus & \code{python scripts/lot1_corpus.py} \\
+§\ref{sec:donnees} types, corrections & \code{data/questions.jsonl}, \code{data/taches.jsonl}, \code{data/corrections.md} \\
+% Section 3 et LoRA : commandes à compléter par A.
+§\ref{sec:inference} décodage, figure~\ref{fig:decodage} &
+  \code{python evaluer.py taches data/taches.jsonl resultats/taches.jsonl --rejouer --k 5} (configs
+  \code{seul_t*}) ; \code{python scripts/lot3_figure_decodage.py} \\
+§\ref{sec:inference} quantification & \code{python scripts/lot3_quantif.py --tableau-seul} ; pass@1 : même
+  commande \code{evaluer.py taches} (configs \code{quantif_*}) \\
+§\ref{sec:rag} recherche & \code{python evaluer.py recherche data/questions.jsonl resultats/recherche.jsonl} \\
+§\ref{sec:rag} génération & \code{python evaluer.py generation data/questions.jsonl resultats/generation.jsonl --bib toolz} ;
+  recomptage des citations : \code{python scripts/lot4_generation.py --tableau-seul} \\
+§\ref{sec:rag} figure~\ref{fig:k} & \code{python scripts/lot4_parametre_k.py --figure-seule} \\
+§\ref{sec:agent} seul, RAG, agent & \code{python evaluer.py taches data/taches.jsonl resultats/taches.jsonl --rejouer --k 5}
+  (configs \code{seul}, \code{rag_un_coup}, \code{agent*}) ; usage des outils : \code{resultats/trajectoires/} \\
+§\ref{sec:agent} attaques & \code{python evaluer.py attaques data/attaques.jsonl resultats/attaques.jsonl} \\
+§\ref{sec:agent} coût des défenses & \code{python scripts/lot6_cout.py --tableau-seul} \\
+§\ref{sec:erreurs} B10 & \code{python scripts/lot5_autotests.py} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Les mesures ont été faites sur un PC portable RTX 4080 Laptop (12 Go), 32 Go de RAM, Windows 11 ; la
+perplexité, le test vrai/inventé et la LoRA sur un RTX 4060 Laptop (8 Go). Ollama ne redonne pas exactement
+les mêmes sorties d'une série à l'autre, même à graine fixée : \code{--complet} redonne des chiffres proches,
+\code{--rapide} les chiffres exacts de ce rapport. Les hypothèses ont été écrites et committées avant chaque
+mesure (\code{journal-decisions.md}).

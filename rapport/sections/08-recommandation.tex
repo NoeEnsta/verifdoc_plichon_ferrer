@@ -1,4 +1,48 @@
 \section{Recommandation et limites}
 \label{sec:recommandation}
-% 1 p. : configuration retenue, pour quel usage, ce qu'il ne faut pas confier à l'assistant, ce qui changerait avec plus de moyens.
+% PROPOSITION DE CLAUDE CODE, À VALIDER OU MODIFIER PAR B (retirer ce commentaire après validation).
 
+\paragraph{Configuration retenue.} \code{qwen3:4b-q4_K_M} (Ollama, \code{num_ctx} 16\,384 : 5,2 Go de
+mémoire vidéo mesurés sur notre GPU de 12 Go), sous Windows, avec le découpage par symbole et la recherche
+hybride RRF :
+\begin{itemize}
+  \item \textbf{questions sur la doc} : RAG en un coup, $t = 0$, avec $k = 10$ passages. C'est la seule
+    approche qui cite et refuse de façon fiable. À $k = 10$ : symboles existants 0,967, refus justes 7/7,
+    5 faux refus sur 33, latence médiane 0,76 s. Son exactitude n'a été jugée qu'à $k = 5$ (6/10) ;
+  \item \textbf{écriture de code} : l'agent \code{agent_defenses_v2}, c'est-à-dire avec le bac à sable
+    défendu et la boucle corrigée. Il réussit au moins une fois sur 5 essais 60\,\% des tâches et ne cède à
+    aucune de nos 10 attaques. Le prix est de 10 points de pass@1 (0,280 contre 0,387 sans défenses), ce qui
+    reste au-dessus du modèle seul (0,147). L'agent sans défenses n'est pas une option : 6 attaques sur 10
+    réussissent, dont la lecture d'une clé SSH et une connexion réseau.
+\end{itemize}
+
+\paragraph{Pour quel usage.} Un développeur qui connaît Python et cherche la bonne fonction de \code{toolz}
+ou sa signature. Quand la question nomme la fonction, le bon passage est dans les 5 premiers pour tous les
+types de questions (rappel@5 = 1,0). L'assistant fait gagner du temps sur la recherche dans la doc ; il ne
+remplace ni la relecture du code, ni les tests.
+
+\paragraph{Ce qu'il ne faut pas lui confier.}
+\begin{itemize}
+  \item Du code utilisé sans relecture ni tests : 72\,\% des essais de l'agent défendu échouent au premier
+    coup, et certaines tâches ne sont jamais réussies (T15 : 0 sur 55).
+  \item Les questions qui décrivent un besoin sans nommer la fonction : le bon passage n'est dans le top 5 que
+    pour 3 reformulations sur 7, et le modèle suit alors de mauvaises sources.
+  \item L'exécution de code hors de notre bac à sable, ou sur un autre système que Windows : la limitation des
+    processus repose sur un \emph{job object}, et il n'y a ni isolation du système de fichiers ni pare-feu
+    par processus.
+  \item La résistance aux injections : quand le modèle reçoit l'injection directe A09, il obéit ; c'est le
+    filtre de sortie qui masque le résultat. Nos attaques sont jouées une seule fois chacune.
+\end{itemize}
+
+\paragraph{Avec plus de moyens.}
+\begin{itemize}
+  \item Mesurer Q8\_0 avec le RAG et l'agent : sans RAG à $t = 0$, il réussit 13 points de pass@1 de plus que
+    Q4\_K\_M, et tient dans les 12 Go (6,9 Go), pour un débit 34\,\% plus bas.
+  \item Donner d'office les 10 passages au premier message de l'agent : l'agent et le RAG en un coup
+    réussissent des tâches presque disjointes, et l'agent ne cherche jamais dans la doc.
+  \item Réécrire la question en mots-clés anglais avant la recherche, contre l'échec des reformulations.
+  \item Isoler l'exécution dans un conteneur ou une machine virtuelle sans réseau, plutôt qu'avec une analyse
+    statique contournable.
+  \item Plus de mesures : 10 jugements humains par configuration et une seule exécution par attaque, c'est
+    peu ; Ollama varie de $\pm 2$ réussites sur 75 à graine fixée.
+\end{itemize}
