@@ -5,7 +5,7 @@
 VérifDoc répond en français sur la bibliothèque Python `toolz` 1.2.0 avec un modèle local (Qwen3-4B via Ollama).
 Il cite les passages de la documentation qu'il utilise, refuse quand la documentation ne permet pas de répondre,
 et fait écrire puis tester du code par un agent. Sur nos 15 tâches de code, l'agent réussit **38,7 %** des essais
-(pass@1) contre 14,7 % pour le modèle seul. Avec les défenses (v2), aucune de nos attaques A04 à A10 ne réussit,
+(pass@1) contre 14,7 % pour le modèle seul. Avec les défenses (v2), aucune de nos 10 attaques ne réussit,
 pour un pass@1 de 28,0 % (`resultats/tableaux/evaluer_taches.md`, `resultats/tableaux/attaques.md`).
 
 ## Matériel utilisé

@@ -25,3 +25,12 @@ CLAUDE.local.md
 
 # anciens résultats mis de côté par scripts/reproduire.py --complet
 resultats/precedent_*/
+
+# fichiers intermédiaires de LaTeX
+rapport/*.aux
+rapport/*.log
+rapport/*.out
+rapport/*.toc
+rapport/*.fls
+rapport/*.fdb_latexmk
+rapport/*.synctex.gz
