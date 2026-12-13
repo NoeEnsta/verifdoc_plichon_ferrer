@@ -17,6 +17,8 @@ import subprocess
 import sys
 from collections import Counter
 
+os.environ["USE_HUB_KERNELS"] = "NO"  # sinon transformers charge des noyaux du Hub (triton requis, absent ici)
+
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(RACINE, "src"))
 MODELE = "Qwen/Qwen3-0.6B"

@@ -18,6 +18,8 @@ import subprocess
 import sys
 import time
 
+os.environ["USE_HUB_KERNELS"] = "NO"  # sinon transformers charge des noyaux du Hub (triton requis, absent ici)
+
 import torch
 from datasets import Dataset
 from peft import LoraConfig, get_peft_model
