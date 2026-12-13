@@ -76,7 +76,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--configs", nargs="+", default=list(CONFIGS))
     ap.add_argument("--questions", nargs="+", default=None)
+    ap.add_argument("--tableau-seul", action="store_true", help="réécrit le tableau depuis resultats/generation.jsonl")
     a = ap.parse_args()
+    if a.tableau_seul:
+        return tableau()
 
     questions = lire_jsonl(QUESTIONS)
     if a.questions:

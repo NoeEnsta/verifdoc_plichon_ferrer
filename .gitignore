@@ -22,3 +22,6 @@ sorties_lora/
 adaptateurs/
 notes-ia.local.md
 CLAUDE.local.md
+
+# anciens résultats mis de côté par scripts/reproduire.py --complet
+resultats/precedent_*/

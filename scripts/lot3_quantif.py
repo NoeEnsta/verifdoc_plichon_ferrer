@@ -140,4 +140,7 @@ def ecrire_tableau(lignes):
 
 
 if __name__ == "__main__":
-    main()
+    if "--tableau-seul" in sys.argv:  # tableau seulement, depuis resultats/quantif.jsonl
+        ecrire_tableau(lire_jsonl(os.path.join(RACINE, "resultats", "quantif.jsonl")))
+    else:
+        main()

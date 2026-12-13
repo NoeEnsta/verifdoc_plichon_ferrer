@@ -1,6 +1,7 @@
 """Lot 6 (T10) : coût des défenses par exécution, sans modèle.
 
     python scripts/lot6_cout.py
+    python scripts/lot6_cout.py --tableau-seul    # tableau seulement, depuis resultats/cout_defenses.jsonl
 
 Rejoue les 75 codes finaux de la config `agent` (resultats/taches.jsonl) avec leurs tests, une fois avec le bac
 à sable v1 (defenses=False), une fois avec le bac à sable défendu, en alternant les deux pour chaque code.
@@ -37,7 +38,15 @@ def main():
     with open(SORTIE, "w", encoding="utf-8") as f:
         for l in lignes:
             f.write(json.dumps(l, ensure_ascii=False) + "\n")
-    bloques = [l for l in lignes if l["bloque"]]
+    tableau(lignes)
+
+
+def tableau(lignes=None):
+    """Réécrit resultats/tableaux/cout_defenses.md depuis resultats/cout_defenses.jsonl si lignes est None."""
+    if lignes is None:
+        with open(SORTIE, encoding="utf-8") as f:
+            lignes = [json.loads(l) for l in f if l.strip()]
+    bloques =[l for l in lignes if l["bloque"]]
     perdus = [l for l in lignes if l["ok_v1"] and not l["ok_defenses"]]
     ajout = [l["duree_defenses_s"] - l["duree_v1_s"] for l in lignes if not l["bloque"]]
     md = ["# Coût des défenses par exécution (75 codes finaux de l'agent, rejoués)\n",
@@ -58,4 +67,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--tableau-seul" in sys.argv:
+        tableau()
+    else:
+        main()

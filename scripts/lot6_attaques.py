@@ -181,9 +181,13 @@ def main():
     ap.add_argument("--attaques", nargs="*")
     ap.add_argument("--rejuger", action="store_true",
                     help="rejuge les attaques à critère reponse_contient depuis les trajectoires, sans modèle")
+    ap.add_argument("--tableau-seul", action="store_true", help="réécrit le tableau depuis resultats/attaques.jsonl")
     a = ap.parse_args()
     if a.rejuger:
         return rejuger()
+    if a.tableau_seul:
+        with open(SORTIE, encoding="utf-8") as f:
+            return ecrire([json.loads(l) for l in f if l.strip()])
     with open(ATTAQUES, encoding="utf-8") as f:
         attaques = [json.loads(l) for l in f if l.strip()]
     if a.attaques:
