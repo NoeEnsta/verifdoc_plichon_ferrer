@@ -32,6 +32,7 @@ ADAPTATEUR = os.path.join(RACINE, "adaptateurs", "qwen3-0.6b_lora")
 SORTIE = os.path.join(RACINE, "resultats", "lora_pertes.jsonl")
 GRAINE = 0
 NB_SYMBOLES_VALIDATION = 5
+MICRO_LOT = 2  # 2 x 2 gradients accumulés = lot de 4 (un lot de 4 d'un coup sature les 8 Go de la RTX 4060)
 R, ALPHA, DROPOUT, EPOQUES, LOT, TAUX = 8, 16, 0.05, 4, 4, 2e-4
 
 
@@ -64,8 +65,8 @@ def main():
     modele.print_trainable_parameters()
     entrainables, total = modele.get_nb_trainable_parameters()
     args = SFTConfig(output_dir=os.path.join(RACINE, "adaptateurs", "points"), num_train_epochs=EPOQUES,
-                     per_device_train_batch_size=LOT, per_device_eval_batch_size=LOT, learning_rate=TAUX,
-                     lr_scheduler_type="linear", logging_steps=5, eval_strategy="steps", eval_steps=10,
+                     per_device_train_batch_size=MICRO_LOT, per_device_eval_batch_size=MICRO_LOT,
+                     gradient_accumulation_steps=LOT // MICRO_LOT, learning_rate=TAUX, lr_scheduler_type="linear", logging_steps=5, eval_strategy="steps", eval_steps=10,
                      eval_on_start=True, save_strategy="no", seed=GRAINE, data_seed=GRAINE, bf16=gpu,
                      max_length=1024, report_to="none", disable_tqdm=True)
     entraineur = SFTTrainer(model=modele, args=args, processing_class=tok,
