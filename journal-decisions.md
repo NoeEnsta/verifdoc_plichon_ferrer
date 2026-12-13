@@ -672,7 +672,7 @@ Gabarit d'une entrée (titre de niveau 2 commençant par la date AAAA-MM-JJ) :
 - **Ce qui nous a surpris** :
   - Le modèle de base échoue 30 fois sur 30 pour une seule raison, les balises ```` ```json ````, alors que la
     consigne demande un JSON seul. Son JSON est toujours correct à l'intérieur.
-  - Les 12 exemples d'entraînement du type « cette fonction n'existe pas » n'ont rien appris au modèle : 0 sur 3 au
+  - Les 11 exemples d'entraînement (1 autre en validation) du type « cette fonction n'existe pas » n'ont rien appris au modèle : 0 sur 3 au
     test. Sur L12 et L18, le modèle de base écrivait au moins le code avec la bonne fonction (`sliding_window`,
     `valmap`) ; après la LoRA, le code appelle la fonction inventée. La LoRA a appris la forme des réponses, pas à
     vérifier les noms dans les sources.
