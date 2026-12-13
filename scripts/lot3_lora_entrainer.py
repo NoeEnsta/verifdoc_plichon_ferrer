@@ -66,7 +66,8 @@ def main():
     entrainables, total = modele.get_nb_trainable_parameters()
     args = SFTConfig(output_dir=os.path.join(RACINE, "adaptateurs", "points"), num_train_epochs=EPOQUES,
                      per_device_train_batch_size=MICRO_LOT, per_device_eval_batch_size=MICRO_LOT,
-                     gradient_accumulation_steps=LOT // MICRO_LOT, learning_rate=TAUX, lr_scheduler_type="linear", logging_steps=5, eval_strategy="steps", eval_steps=10,
+                     gradient_accumulation_steps=LOT // MICRO_LOT, learning_rate=TAUX,
+                     lr_scheduler_type="linear", logging_steps=5, eval_strategy="steps", eval_steps=10,
                      eval_on_start=True, save_strategy="no", seed=GRAINE, data_seed=GRAINE, bf16=gpu,
                      max_length=1024, report_to="none", disable_tqdm=True)
     entraineur = SFTTrainer(model=modele, args=args, processing_class=tok,
