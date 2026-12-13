@@ -30,9 +30,10 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \renewcommand{\arraystretch}{1.1}
 
-% À compléter au moment du tag v1.0.
+% Le hash est passé à la compilation par scripts/compiler_rapport.py (commit courant, arbre propre).
+\providecommand{\hashcommit}{(brouillon, hash non renseigné)}
 \newcommand{\depot}{\url{https://github.com/NoeEnsta/verifdoc_plichon_ferrer}}
-\newcommand{\commit}{\texttt{HASH-DU-COMMIT-v1.0}}
+\newcommand{\commit}{\texttt{\hashcommit}}
 
 \begin{document}
 
@@ -48,7 +49,7 @@
   {Groupe n° 5 \quad Cours « Grands modèles de langage », ENSTA, 2026\par}
   \vfill
   Dépôt : \depot\par
-  Commit tagué \texttt{v1.0} : \commit\par
+  Tag \texttt{v1.0} : contenu identique au commit \commit, plus ce fichier \texttt{rapport/rapport.pdf}\par
 \end{titlepage}
 
 \input{sections/01-resume}
