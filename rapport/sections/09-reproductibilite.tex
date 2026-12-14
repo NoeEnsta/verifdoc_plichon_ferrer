@@ -14,7 +14,11 @@ tableau ou figure & commande \\
 \midrule
 §\ref{sec:donnees} corpus & \code{python scripts/lot1_corpus.py} \\
 §\ref{sec:donnees} types, corrections & \code{data/questions.jsonl}, \code{data/taches.jsonl}, \code{data/corrections.md} \\
-% Section 3 et LoRA : commandes à compléter par A.
+§\ref{sec:comprendre} tokenisation & \code{python scripts/lot2_tokenisation.py} \\
+§\ref{sec:comprendre} perplexité, vrai/inventé & \code{python evaluer.py ppl resultats/ppl.jsonl resultats/vrai_faux.jsonl} ;
+  mesure, calcul à la main et détail par paire : \code{python scripts/lot2_ppl.py}, \code{python scripts/lot2_vrai_faux.py} \\
+§\ref{sec:lora} format, figure~\ref{fig:lora} & \code{python evaluer.py format resultats/format.jsonl --bib toolz} ;
+  \code{python scripts/lot3_lora_format.py --rapide} ; entraînement : \code{python scripts/lot3_lora_entrainer.py} \\
 §\ref{sec:inference} décodage, figure~\ref{fig:decodage} &
   \code{python evaluer.py taches data/taches.jsonl resultats/taches.jsonl --rejouer --k 5} (configs
   \code{seul_t*}) ; \code{python scripts/lot3_figure_decodage.py} \\

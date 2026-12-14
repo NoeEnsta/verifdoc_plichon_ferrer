@@ -1,4 +1,43 @@
 \subsection{Adaptation LoRA}
 \label{sec:lora}
-% Partie de A (Noé) : paramètres entraînables calculés à la main ET comptés par le code, courbes de perte
-% (figure lora_pertes.png), format JSON et symboles existants avant/après (evaluer.py format).
+Nous adaptons Qwen3-0.6B pour qu'il réponde par un JSON seul, avec les clés \code{reponse}, \code{symboles} et
+\code{code}. Les données comptent 150 exemples d'entraînement (46 fonctions, dont 5 mises de côté pour la
+validation) et 30 de test (9 autres fonctions). Chaque prompt contient 3 passages de doc, et tous les codes ont été
+exécutés. Réglages : $r = 8$, 4 époques, lots de 4, taux $2 \times 10^{-4}$, sur une RTX 4060 Laptop (8 Go).
+
+\begin{figure}[h]
+\centering
+\begin{minipage}{0.46\textwidth}
+  \includegraphics[width=\linewidth]{lora_pertes.png}
+\end{minipage}\hfill
+\begin{minipage}{0.51\textwidth}\small
+\textbf{Calcul à la main.} Pour une matrice $a \to b$, la LoRA ajoute $r(a + b)$ paramètres. Avec \code{q_proj}
+($1024 \to 2048$) et \code{v_proj} ($1024 \to 1024$) sur 28 couches :
+\[ 28 \times 8 \times (3\,072 + 2\,048) = 1\,146\,880 . \]
+Le code (\code{print_trainable_parameters}) affiche exactement ce nombre, soit 0,19\,\% des 597 millions de
+paramètres.
+\end{minipage}
+\caption{Perte (nats par token) pendant l'entraînement de la LoRA. La validation passe de 1,74 à 0,60 en deux
+époques, puis stagne, alors que la perte d'entraînement continue de baisser : deux époques auraient suffi.}
+\label{fig:lora}
+\end{figure}
+
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+ & JSON brut & \multicolumn{5}{c}{après retrait des balises Markdown} \\
+\cmidrule(l){3-7}
+modèle & valide & JSON valide & symboles existants & code exécuté & bonne fonction & nom inventé signalé \\
+\midrule
+base & \textbf{0/30} & 30/30 & 65/76 & 20/30 & 25/30 & 0/3 \\
+LoRA & \textbf{29/30} & 29/30 & 26/29 & 23/30 & 26/30 & 0/3 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Le JSON valide passe de 0 à 96,7\,\% (prédit : au plus 60\,\%, puis au moins 95\,\%) : c'est confirmé. Mais le
+modèle de base échoue toujours pour la même raison, des balises Markdown autour d'un JSON correct, qu'une expression
+régulière suffit à retirer. L'hypothèse sur les symboles (au moins 95\,\% d'existants) est réfutée : 89,7\,\%. Les 3
+symboles faux sont les 3 fonctions inventées des questions, que le modèle reprend au lieu de les signaler, malgré
+11 exemples de ce type à l'entraînement. \textbf{La LoRA a appris la forme, pas la vérification.} Les écarts de
+contenu (23 codes contre 20) sont trop faibles pour conclure sur 30 exemples : nous ne l'intégrons pas à l'assistant.

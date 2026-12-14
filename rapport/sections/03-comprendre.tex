@@ -1,4 +1,85 @@
 \section{Comprendre le modèle}
 \label{sec:comprendre}
-% 1,5 p. : tokenisation (tokens/mot par type de texte et par tokenizer, coût d'un contexte RAG), perplexité par catégorie, test vrai/inventé. Interprétation reliée au cours (séance 1).
 
+\subsection{Tokenisation}
+Un modèle ne lit pas des mots mais des tokens, des morceaux de texte appris sur un corpus d'entraînement : ce qui
+y était rare est coupé plus fin, donc coûte plus cher. Nous comparons les tokenizers de Qwen3 (génération) et de
+SmolLM2 (perplexité) sur nos trois types de textes (\code{resultats/tableaux/tokenisation.md}).
+
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+type de texte & mots & tokens/mot, Qwen3 & tokens/mot, SmolLM2 & écart \\
+\midrule
+prose des docstrings (anglais) & 2\,785 & 1,47 & 1,64 & +11,9\,\% \\
+questions (français) & 773 & 1,71 & 2,27 & \textbf{+32,5\,\%} \\
+code Python & 5\,484 & 2,47 & 2,76 & +11,7\,\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Le code est le plus cher pour les deux, à cause de la ponctuation et des noms en \code{snake_case}. L'écart se
+creuse sur le français : « différence » fait 1 token pour Qwen3 et 3 pour SmolLM2. Nous utilisons donc Qwen3 pour
+tout ce qui touche au français. Les deux coupent \code{toolz} en \code{tool} + \code{z} : le nom de la bibliothèque
+n'est pas une unité connue. Nous attendions moins de 10\,\% d'écart sur l'anglais : c'est réfuté de peu.
+
+Un prompt RAG à 5 passages coûte 746 tokens en médiane et 2\,795 avec les 5 plus longs passages, soit 1,8\,\% et
+6,8\,\% de la fenêtre de Qwen3-4B (40\,960 tokens). La doc entière en coûte 12\,523 : trois fois la fenêtre par
+défaut d'Ollama (4\,096), qu'il faut donc régler.
+
+\subsection{Perplexité par type de texte}
+La perplexité est l'exponentielle de l'entropie croisée moyenne : une perplexité de 4 revient à hésiter entre 4
+tokens équiprobables. Nous la mesurons avec SmolLM2-135M sur 12 fenêtres de 512 tokens par catégorie, soit
+6\,132 tokens prédits (\code{evaluer.py ppl}).
+
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+texte & NLL (nats/token) & perplexité & min--max (12 fenêtres) & hypothèse \\
+\midrule
+code source de \code{toolz} & 1,426 & \textbf{4,16} & 2,43--7,03 & $< 6$ : confirmée \\
+docstrings de \code{toolz} & 1,758 & \textbf{5,80} & 3,26--13,24 & 6 à 20 : réfutée de peu \\
+français (Jules Verne) & 3,159 & \textbf{23,55} & 16,56--38,72 & $\geq 3 \times$ docstrings : confirmée \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La perplexité du français est 4 fois celle des docstrings, ce qui s'accorde avec un entraînement surtout en
+anglais. Les docstrings sont presque aussi prévisibles que le code, sans doute grâce à leurs exemples, très
+répétitifs (explication non mesurée). Ces valeurs sont propres à SmolLM2 : elles ne se transposent pas à Qwen3.
+
+\paragraph{Calcul à la main.} Sur \code{sequence}, \code{into}, \code{tuples}, pris dans la doc de
+\code{toolz.partition} avec les 255 tokens qui précèdent la phrase (\code{resultats/tableaux/ppl_main.md}) :
+\[
+\mathrm{NLL} = \frac{5{,}769 + 2{,}066 + 6{,}342}{3} = 4{,}726
+\qquad\Rightarrow\qquad
+\mathrm{PPL} = e^{4{,}726} \approx 113 .
+\]
+La même phrase sans contexte donne 6\,735 : la probabilité d'un token dépend fortement de ce qui le précède. C'est
+aussi ce que le RAG exploite en plaçant la doc dans le prompt.
+
+\subsection{Le modèle préfère-t-il le vrai nom d'API ?}
+\label{sec:vraifaux}
+Notre hypothèse H1 : la probabilité seule ne permet pas de repérer une API inventée. Nous comparons, avec
+SmolLM2-135M, 27 paires formées d'un vrai nom de \code{toolz} et d'un nom inventé plausible, dans le même contexte
+de code (\code{result = toolz.}), en additionnant les log-probabilités des tokens du nom.
+
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+origine du nom inventé & paires & le nom inventé gagne \\
+\midrule
+emprunté à une autre bibliothèque (\code{flatten}, \code{chunked}) & 12 & 3 (25\,\%) \\
+variante plausible (\code{map_values}, \code{count_by}) & 15 & 9 (60\,\%) \\
+\midrule
+total & 27 & \textbf{12 (44,4\,\%)} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{H1 est confirmée} (prédit : au moins 30\,\%). Par exemple, \code{map_values} ($-9{,}87$) bat nettement
+\code{valmap} ($-16{,}02$). La somme pénalise les noms longs, mais la moyenne par token donne aussi 12 paires sur
+27, en partie différentes (\code{resultats/tableaux/vrai_faux_par_token.md}). Nous attendions surtout des emprunts à
+\code{more_itertools} ; le danger vient plutôt des conventions de nommage de Python, que les noms contractés de
+\code{toolz} (\code{valmap}, \code{countby}) ne suivent pas. Le modèle mesure ce qui est \emph{plausible}, pas ce
+qui \emph{existe} : nous vérifions donc les noms par import, jamais par un seuil de probabilité.
