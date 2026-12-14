@@ -28,7 +28,7 @@ cette partie ne fonctionne que sous Windows.
 | Commande | Durée sur notre machine | Ce qu'elle produit |
 |---|---|---|
 | `python scripts/reproduire.py --rapide` | **1,6 à 4,0 min** (deux exécutions mesurées le 13/12 ; détail de la dernière dans `resultats/tableaux/reproduire.md`) | tous les tableaux et figures depuis `resultats/`, sans modèle de langage ; les commandes `evaluer.py` ci-dessous vont dans `resultats/tableaux/evaluer_*.md` |
-| `python scripts/reproduire.py --complet` | non chronométrée d'un bout à l'autre ; au moins **0,7 h** de temps de modèle enregistré dans `resultats/` (`resultats/tableaux/durees.md`), plus les chargements de modèles, les tests et la LoRA | relance les 14 scripts de mesure (Ollama et GPU nécessaires), puis `--rapide` ; les anciens JSONL sont mis de côté dans `resultats/precedent_<date>/` |
+| `python scripts/reproduire.py --complet` | non chronométrée d'un bout à l'autre ; au moins **0,7 h** de temps de modèle enregistré dans `resultats/` (`resultats/tableaux/durees.md`), plus les chargements de modèles, les tests et la LoRA | relance les 16 scripts de mesure (Ollama et GPU nécessaires), puis `--rapide` ; les anciens JSONL sont mis de côté dans `resultats/precedent_<date>/` |
 | `python evaluer.py taches data/taches.jsonl resultats/taches.jsonl --rejouer --k 5` | 3 min (825 codes réexécutés) | pass@1, pass@5, pass^5 par config |
 | `python evaluer.py recherche data/questions.jsonl resultats/recherche.jsonl` | < 1 s | rappel@k et MRR des 6 recherches |
 | `python evaluer.py generation data/questions.jsonl resultats/generation.jsonl --bib toolz` | < 1 s | citations, symboles existants, refus, exactitude humaine |
