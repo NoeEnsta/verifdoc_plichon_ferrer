@@ -18,7 +18,7 @@ Chaque membre remplit SA partie, seul, et la signe (nom + date). Elle doit être
 - Une décision du journal que j'ai portée, et pourquoi : vérifier les noms d'API par import et par la doc, pas par un
   seuil de probabilité (entrée du 11/12). Dans 12 paires sur 27, le modèle donne au nom inventé une probabilité au
   moins aussi forte qu'au vrai : `map_values` bat `valmap`. Un seuil laisserait donc passer ces inventions.
-- Une chose que je referais autrement : À COMPLÉTER PAR NOÉ
+- Une chose que je referais autrement : Mieux répartir les tâches sur le temps.
 - Part estimée du travail total : 50 %
 
 ## Membre B : Thomas FERRER
