@@ -3,12 +3,23 @@
 Chaque membre remplit SA partie, seul, et la signe (nom + date). Elle doit être cohérente avec l'historique git.
 
 ## Membre A : Noé PLICHON
-- Lots dont j'étais responsable :
-- Fichiers et fonctions que j'ai écrits (chemins) :
-- Questions et tâches que j'ai rédigées (identifiants) / que j'ai vérifiées :
-- Une décision du journal que j'ai portée, et pourquoi :
-- Une chose que je referais autrement :
-- Part estimée du travail total : .. %
+- Lots dont j'étais responsable : questions Q01–Q20 et tâches T01–T08 ; perplexité ; test vrai nom / nom inventé
+  (H1) ; LoRA et format JSON ; injections indirectes A01–A03 ; analyse d'erreurs A1–A12. Le code a été écrit avec
+  Claude Code (voir `declaration-ia.md`).
+- Fichiers et fonctions que j'ai écrits (chemins) : `src/verifdoc/logprob.py` ; `scripts/lot2_ppl_textes.py`,
+  `lot2_ppl.py`, `lot2_vrai_faux.py`, `lot3_lora_donnees.py`, `lot3_lora_entrainer.py`, `lot3_lora_format.py` ;
+  `data/ppl/`, `data/lora/`, `data/attaques/A01.jsonl` à `A03.jsonl` ; `rapport/erreurs_A.md` et les sections 3, 4.3
+  et 7 (échecs A1–A12) du rapport.
+- Questions et tâches que j'ai rédigées (identifiants) / que j'ai vérifiées : rédigées : 15 questions de Q01–Q20
+  (toutes sauf Q06, Q07, Q13, Q14 et Q20, proposées par l'IA et validées par moi) et T01–T08 (énoncés et exemples).
+  Vérifiées : Q21–Q40 et T09–T15 (relecture croisée du 09/12 : réponses réexécutées par Claude Code, conclusions
+  validées par moi, dont Q38, T14 et T15 corrigées). J'ai aussi jugé vrai/faux les 30 réponses générées pour Q01–Q10
+  et relu 30 exemples de la LoRA.
+- Une décision du journal que j'ai portée, et pourquoi : vérifier les noms d'API par import et par la doc, pas par un
+  seuil de probabilité (entrée du 11/12). Dans 12 paires sur 27, le modèle donne au nom inventé une probabilité au
+  moins aussi forte qu'au vrai : `map_values` bat `valmap`. Un seuil laisserait donc passer ces inventions.
+- Une chose que je referais autrement : À COMPLÉTER PAR NOÉ
+- Part estimée du travail total : 50 %
 
 ## Membre B : Thomas FERRER
 - Lots dont j'étais responsable : corpus et sa taille ; tokenisation ; client Ollama et bac à sable ;
@@ -34,4 +45,4 @@ Chaque membre remplit SA partie, seul, et la signe (nom + date). Elle doit être
   temps, chaque attaque aurait été jouée plusieurs fois.
 - Part estimée du travail total : 50 %
 
-Signé : A (date), B : Thomas FERRER, 13/12/2026. Les deux membres approuvent la répartition ci-dessus.
+Signé : A : Noé PLICHON, 14/12/2026, B : Thomas FERRER, 13/12/2026. Les deux membres approuvent la répartition ci-dessus.
